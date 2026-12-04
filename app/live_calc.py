@@ -183,6 +183,9 @@ def live_write(path, changes):
                 cell.Value = value
             else:
                 cell.String = str(value)
+        # Release pending Calc chart and display updates before persisting the document.
+        doc.unlockControllers()
+        locked = False
         doc.store()
     except Exception as exc:
         for cell, data, fmt in reversed(original):
