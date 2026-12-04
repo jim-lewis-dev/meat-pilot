@@ -60,7 +60,13 @@ def exchange(path):
     check.assertEqual(cell.Value, 420.25, "The already-open Calc cell should reflect the app edit")
     check.assertEqual(sheet.getCellByPosition(0, 6).String, END)
     check.assertEqual(sheet.getCellByPosition(5, 6).String, "shared")
-    check.assertFalse(doc.isModified(), "The app edit should save the open document")
+    # Calc can flag a recalculated chart as modified. Verify the actual file
+    # before closing the document, so closing cannot supply a missing save.
+    saved_copy = path.with_name("saved while open.ods")
+    shutil.copyfile(path, saved_copy)
+    saved = Workbook(saved_copy).observations
+    check.assertEqual([(r["timestamp"], r["value"], r["notes"]) for r in saved],
+                      [(END, 420.25, "shared")])
     doc.close(True)
 
 
