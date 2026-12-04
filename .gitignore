@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*~
+.~lock.*#
+*.ods
+!app/fitness_template.ods
+!examples/demo.ods
+*.sqlite*
+*.db
+*.xlsx
