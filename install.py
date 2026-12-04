@@ -80,7 +80,7 @@ Icon={desktop_value(ROOT / "app" / "fitness-index.png")}
 Terminal=false
 Categories=Education;Sports;
 Keywords=fitness;training;exercise;
-StartupWMClass=MeatPilot
+StartupWMClass=Meatpilot
 """, 0o644)
     print(f"Installed Meat Pilot. Open it from the applications menu or run {shlex.quote(str(launcher))}.")
     return 0
