@@ -1,0 +1,392 @@
+[
+  {
+    "id": 1,
+    "name": "One-mile run",
+    "event": "One-mile run",
+    "side": "",
+    "unit": "m:ss",
+    "kind": "duration",
+    "protocol": "Time one measured mile (1,609.344 m) from a standing start on a flat course. Use the same course, surface and timing method each time.",
+    "direction": "lower"
+  },
+  {
+    "id": 2,
+    "name": "5K run",
+    "event": "5K run",
+    "side": "",
+    "unit": "m:ss",
+    "kind": "duration",
+    "protocol": "Time 5,000 m from a standing start on the same measured, flat course. Record elapsed time including any walking or stops.",
+    "direction": "lower"
+  },
+  {
+    "id": 3,
+    "name": "400 m swim",
+    "event": "400 m swim",
+    "side": "",
+    "unit": "m:ss",
+    "kind": "duration",
+    "protocol": "Swim 400 m freestyle from a push-off. Time first push to final wall touch in the same pool length, without fins or paddles. In a 25 m pool, swim 16 lengths.",
+    "direction": "lower"
+  },
+  {
+    "id": 4,
+    "name": "One-minute rowing heart-rate recovery",
+    "event": "One-minute rowing heart-rate recovery",
+    "side": "",
+    "unit": "bpm",
+    "kind": "signed",
+    "protocol": "Row 3 min easy, then 5 min controlled. Keep heart rate 122-128 bpm for the final 2 min, aiming at 125. Record heart rate at the last stroke and after 60 s seated upright and still. Enter finish minus 60 s. Use the same rower and monitor.",
+    "direction": "higher"
+  },
+  {
+    "id": 5,
+    "name": "100 m sprint",
+    "event": "100 m sprint",
+    "side": "",
+    "unit": "s",
+    "kind": "positive",
+    "protocol": "Use the same measured straight 100 m, surface, standing start and timing method. Time first movement to torso crossing the finish. Record the faster of two fully rested efforts.",
+    "direction": "lower"
+  },
+  {
+    "id": 6,
+    "name": "Standing vertical jump",
+    "event": "Standing vertical jump",
+    "side": "",
+    "unit": "in",
+    "kind": "number",
+    "protocol": "Mark flat-footed standing reach, then jump from both feet with an arm swing, without stepping. Record best of three peak touches minus standing reach, using the same hand.",
+    "direction": "higher"
+  },
+  {
+    "id": 7,
+    "name": "Running vertical jump",
+    "event": "Running vertical jump",
+    "side": "",
+    "unit": "in",
+    "kind": "number",
+    "protocol": "Measure flat-footed standing reach with the reaching hand. With a consistent approach and takeoff pattern, record best of three peak touches minus standing reach.",
+    "direction": "higher"
+  },
+  {
+    "id": 8,
+    "name": "5-10-5 shuttle / Start left",
+    "event": "5-10-5 shuttle",
+    "side": "Start left",
+    "unit": "s",
+    "kind": "positive",
+    "protocol": "Mark a central line and a line 180 in to either side. Straddle center, run to the named side and touch its line with the near hand, cross 360 in to touch the opposite line, then sprint back through center. Time first movement to center crossing. Best of two rested runs per start direction.",
+    "direction": "lower"
+  },
+  {
+    "id": 9,
+    "name": "5-10-5 shuttle / Start right",
+    "event": "5-10-5 shuttle",
+    "side": "Start right",
+    "unit": "s",
+    "kind": "positive",
+    "protocol": "Mark a central line and a line 180 in to either side. Straddle center, run to the named side and touch its line with the near hand, cross 360 in to touch the opposite line, then sprint back through center. Time first movement to center crossing. Best of two rested runs per start direction.",
+    "direction": "lower"
+  },
+  {
+    "id": 10,
+    "name": "Rotational medicine-ball throw / Throw left",
+    "event": "Rotational medicine-ball throw",
+    "side": "Throw left",
+    "unit": "in",
+    "kind": "number",
+    "protocol": "Use the same 10 lb ball and flat area. Stand side-on behind a line, named side toward the field. From the opposite hip, rotate and throw two-handed without a run-up or stepping across the line before release. Pivoting is allowed. Measure perpendicular distance from line to first impact. Best of three per direction.",
+    "direction": "higher"
+  },
+  {
+    "id": 11,
+    "name": "Rotational medicine-ball throw / Throw right",
+    "event": "Rotational medicine-ball throw",
+    "side": "Throw right",
+    "unit": "in",
+    "kind": "number",
+    "protocol": "Use the same 10 lb ball and flat area. Stand side-on behind a line, named side toward the field. From the opposite hip, rotate and throw two-handed without a run-up or stepping across the line before release. Pivoting is allowed. Measure perpendicular distance from line to first impact. Best of three per direction.",
+    "direction": "higher"
+  },
+  {
+    "id": 12,
+    "name": "Seated forward medicine-ball throw",
+    "event": "Seated forward medicine-ball throw",
+    "side": "",
+    "unit": "in",
+    "kind": "number",
+    "protocol": "Sit with back against a wall and legs extended. Chest-pass the same 10 lb ball two-handed, keeping the back on the wall through release. Measure perpendicular from the wall base to first impact. Best of three.",
+    "direction": "higher"
+  },
+  {
+    "id": 13,
+    "name": "Strict pull-ups",
+    "event": "Strict pull-ups",
+    "side": "",
+    "unit": "reps",
+    "kind": "count",
+    "protocol": "Use the same bar and shoulder-width overhand grip. Start at straight elbows, bring chin above bar, then return to straight elbows. Count full consecutive reps without kicking or swinging, ending the set when you release the bar.",
+    "direction": "higher"
+  },
+  {
+    "id": 14,
+    "name": "Strict push-ups",
+    "event": "Strict push-ups",
+    "side": "",
+    "unit": "reps",
+    "kind": "count",
+    "protocol": "Use the same hand placement, body straight, toes on the floor. Lower until chest lightly touches the same 3 in target and press to straight elbows. Count consecutive clean reps; end on loss of form or a pause longer than 2 s.",
+    "direction": "higher"
+  },
+  {
+    "id": 15,
+    "name": "Lowest one-leg seat rise / Left",
+    "event": "Lowest one-leg seat rise",
+    "side": "Left",
+    "unit": "in",
+    "kind": "positive",
+    "protocol": "Measure floor to top of a stable, firm seat. Start seated and still, arms folded, other foot off the ground. Rise fully on the tested leg without rocking, pushing off or hopping. Record lowest successful seat height on each leg.",
+    "direction": "lower"
+  },
+  {
+    "id": 16,
+    "name": "Lowest one-leg seat rise / Right",
+    "event": "Lowest one-leg seat rise",
+    "side": "Right",
+    "unit": "in",
+    "kind": "positive",
+    "protocol": "Measure floor to top of a stable, firm seat. Start seated and still, arms folded, other foot off the ground. Rise fully on the tested leg without rocking, pushing off or hopping. Record lowest successful seat height on each leg.",
+    "direction": "lower"
+  },
+  {
+    "id": 17,
+    "name": "Eight-rep dumbbell Romanian deadlift",
+    "event": "Eight-rep dumbbell Romanian deadlift",
+    "side": "",
+    "unit": "lb",
+    "kind": "number",
+    "protocol": "Stand with two equal dumbbells, knees soft. Hinge hips back with a steady back and weights close to legs; stand tall each rep. Use the same marked shin depth, controlled descent and no straps. Record combined dumbbell weight for eight clean consecutive reps.",
+    "direction": "higher"
+  },
+  {
+    "id": 18,
+    "name": "Two-hand dead hang",
+    "event": "Two-hand dead hang",
+    "side": "",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Use the same bar, overhand shoulder-width grip, no straps. Time from feet leaving support with elbows straight until a hand releases or feet touch. Use the same chalk policy each time.",
+    "direction": "higher"
+  },
+  {
+    "id": 19,
+    "name": "One-arm dead hang / Left",
+    "event": "One-arm dead hang",
+    "side": "Left",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Use the same bar, overhand grip, no straps. Keep the free hand off the tested arm and equipment. Time from feet leaving support with the tested elbow straight to release or foot contact. Use the same chalk policy.",
+    "direction": "higher"
+  },
+  {
+    "id": 20,
+    "name": "One-arm dead hang / Right",
+    "event": "One-arm dead hang",
+    "side": "Right",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Use the same bar, overhand grip, no straps. Keep the free hand off the tested arm and equipment. Time from feet leaving support with the tested elbow straight to release or foot contact. Use the same chalk policy.",
+    "direction": "higher"
+  },
+  {
+    "id": 21,
+    "name": "Wall sit",
+    "event": "Wall sit",
+    "side": "",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Back against wall, thighs level, shins vertical, both feet flat, arms folded. Time from set position until thighs rise, hands assist, or the position breaks.",
+    "direction": "higher"
+  },
+  {
+    "id": 22,
+    "name": "Front plank",
+    "event": "Front plank",
+    "side": "",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Forearms and toes on floor, elbows under shoulders, straight line from shoulders through hips to ankles. Time until hips sag or rise out of line, or a knee touches.",
+    "direction": "higher"
+  },
+  {
+    "id": 23,
+    "name": "Side plank / Left",
+    "event": "Side plank",
+    "side": "Left",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Named forearm down, elbow under shoulder, straight legs, feet stacked, upper hand on hip. Lift hips to a straight line. Time until hips drop, torso rolls, or upper hand assists.",
+    "direction": "higher"
+  },
+  {
+    "id": 24,
+    "name": "Side plank / Right",
+    "event": "Side plank",
+    "side": "Right",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Named forearm down, elbow under shoulder, straight legs, feet stacked, upper hand on hip. Lift hips to a straight line. Time until hips drop, torso rolls, or upper hand assists.",
+    "direction": "higher"
+  },
+  {
+    "id": 25,
+    "name": "Hanging knee raises",
+    "event": "Hanging knee raises",
+    "side": "",
+    "unit": "reps",
+    "kind": "count",
+    "protocol": "From a straight-arm two-hand hang, raise bent knees until thighs are at least horizontal. Lower to legs extended and body still. Count consecutive reps without swinging or touching down.",
+    "direction": "higher"
+  },
+  {
+    "id": 26,
+    "name": "Captain's-chair straight-leg raises",
+    "event": "Captain's-chair straight-leg raises",
+    "side": "",
+    "unit": "reps",
+    "kind": "count",
+    "protocol": "Forearms on pads and back against pad. Lift both straight legs together until thighs reach horizontal; lower under control until legs hang vertically. Count consecutive reps without bending knees or swinging.",
+    "direction": "higher"
+  },
+  {
+    "id": 27,
+    "name": "Standing toe touch",
+    "event": "Standing toe touch",
+    "side": "",
+    "unit": "in",
+    "kind": "signed",
+    "protocol": "Barefoot on a stable step, toes at its edge, knees straight. Reach down slowly with hands together, hold 2 s. Score distance from the toe-support surface to fingertips: negative short, zero level, positive past. Best of two.",
+    "direction": "higher"
+  },
+  {
+    "id": 28,
+    "name": "Seated toe touch",
+    "event": "Seated toe touch",
+    "side": "",
+    "unit": "in",
+    "kind": "signed",
+    "protocol": "Sit barefoot, legs together, knees straight and soles vertical. Reach both hands forward together and hold 2 s. Measure beyond the plane of the soles as positive inches; a gap is negative. Best of two.",
+    "direction": "higher"
+  },
+  {
+    "id": 29,
+    "name": "Knee-to-wall ankle distance / Left",
+    "event": "Knee-to-wall ankle distance",
+    "side": "Left",
+    "unit": "in",
+    "kind": "number",
+    "protocol": "Barefoot facing the wall, advance knee over the second toe until the knee touches the wall with the heel planted. Move foot backward to find the largest successful big-toe-to-wall distance. Measure each foot.",
+    "direction": "higher"
+  },
+  {
+    "id": 30,
+    "name": "Knee-to-wall ankle distance / Right",
+    "event": "Knee-to-wall ankle distance",
+    "side": "Right",
+    "unit": "in",
+    "kind": "number",
+    "protocol": "Barefoot facing the wall, advance knee over the second toe until the knee touches the wall with the heel planted. Move foot backward to find the largest successful big-toe-to-wall distance. Measure each foot.",
+    "direction": "higher"
+  },
+  {
+    "id": 31,
+    "name": "Shoulder flexibility / Left arm above",
+    "event": "Shoulder flexibility",
+    "side": "Left arm above",
+    "unit": "in",
+    "kind": "signed",
+    "protocol": "Reach the named arm over its shoulder and down the back, the other behind the waist and up. Measure the middle fingertip gap as negative inches, touching as zero and overlap as positive. Best of two per configuration.",
+    "direction": "higher"
+  },
+  {
+    "id": 32,
+    "name": "Shoulder flexibility / Right arm above",
+    "event": "Shoulder flexibility",
+    "side": "Right arm above",
+    "unit": "in",
+    "kind": "signed",
+    "protocol": "Reach the named arm over its shoulder and down the back, the other behind the waist and up. Measure the middle fingertip gap as negative inches, touching as zero and overlap as positive. Best of two per configuration.",
+    "direction": "higher"
+  },
+  {
+    "id": 33,
+    "name": "Seated trunk rotation / Left",
+    "event": "Seated trunk rotation",
+    "side": "Left",
+    "unit": "deg",
+    "kind": "number",
+    "protocol": "Sit upright with knees together, feet flat, pelvis facing forward. Hold a stick horizontally across the front of the chest and turn without moving the pelvis. Read stick angle from the straight-ahead starting orientation using an overhead photo or angle guide. Best of two each direction.",
+    "direction": "higher"
+  },
+  {
+    "id": 34,
+    "name": "Seated trunk rotation / Right",
+    "event": "Seated trunk rotation",
+    "side": "Right",
+    "unit": "deg",
+    "kind": "number",
+    "protocol": "Sit upright with knees together, feet flat, pelvis facing forward. Hold a stick horizontally across the front of the chest and turn without moving the pelvis. Read stick angle from the straight-ahead starting orientation using an overhead photo or angle guide. Best of two each direction.",
+    "direction": "higher"
+  },
+  {
+    "id": 35,
+    "name": "Single-leg balance, eyes open / Left",
+    "event": "Single-leg balance, eyes open",
+    "side": "Left",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Barefoot on the same firm floor, arms folded across chest, eyes fixed ahead, other foot clear of the stance leg. Time until foot touches, stance foot hops, or arms unfold. Best of three each leg.",
+    "direction": "higher"
+  },
+  {
+    "id": 36,
+    "name": "Single-leg balance, eyes open / Right",
+    "event": "Single-leg balance, eyes open",
+    "side": "Right",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Barefoot on the same firm floor, arms folded across chest, eyes fixed ahead, other foot clear of the stance leg. Time until foot touches, stance foot hops, or arms unfold. Best of three each leg.",
+    "direction": "higher"
+  },
+  {
+    "id": 37,
+    "name": "Single-leg balance, eyes closed / Left",
+    "event": "Single-leg balance, eyes closed",
+    "side": "Left",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Same firm-floor stance with arms folded. Start timing when eyes close; stop when eyes open, foot touches, stance foot hops, or arms unfold. Keep a support within reach. Best of three each leg.",
+    "direction": "higher"
+  },
+  {
+    "id": 38,
+    "name": "Single-leg balance, eyes closed / Right",
+    "event": "Single-leg balance, eyes closed",
+    "side": "Right",
+    "unit": "s",
+    "kind": "number",
+    "protocol": "Same firm-floor stance with arms folded. Start timing when eyes close; stop when eyes open, foot touches, stance foot hops, or arms unfold. Keep a support within reach. Best of three each leg.",
+    "direction": "higher"
+  },
+  {
+    "id": 39,
+    "name": "Consecutive jump-rope turns",
+    "event": "Consecutive jump-rope turns",
+    "side": "",
+    "unit": "turns",
+    "kind": "count",
+    "protocol": "Use the same rope and surface, two-foot single-bounce jumps, one rope turn per jump. Count completed consecutive turns until the first miss or stop. Best of two.",
+    "direction": "higher"
+  }
+]

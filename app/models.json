@@ -1,0 +1,2125 @@
+[
+  {
+    "id": "2.0",
+    "name": "Body performance 2.0",
+    "description": "Age-independent design benchmarks for a moderately active adult man. 500 is a reference judgment, 750 is good and 1,000 is outstanding. Seven permanent ability categories have unequal priorities. Missing required tests receive zero; coverage is reported separately.",
+    "missing": "zero",
+    "body_power": 0.75,
+    "side_low_weight": 0.6666666666666666,
+    "groups": [
+      {
+        "name": "Conditioning and recovery",
+        "weight": 25,
+        "power": 0.7
+      },
+      {
+        "name": "Muscular strength",
+        "weight": 23,
+        "power": 0.7
+      },
+      {
+        "name": "Muscular endurance",
+        "weight": 18,
+        "power": 0.7
+      },
+      {
+        "name": "Explosive power",
+        "weight": 10,
+        "power": 0.7
+      },
+      {
+        "name": "Speed and change of direction",
+        "weight": 9,
+        "power": 0.7
+      },
+      {
+        "name": "Mobility and flexibility",
+        "weight": 9,
+        "power": 0.7
+      },
+      {
+        "name": "Balance and coordination",
+        "weight": 6,
+        "power": 0.7
+      }
+    ],
+    "events": [
+      {
+        "name": "One-mile run",
+        "group": "Conditioning and recovery",
+        "ids": [
+          1
+        ],
+        "weight": 30,
+        "transform": "speed",
+        "knots": [
+          [
+            1800,
+            0
+          ],
+          [
+            1200,
+            250
+          ],
+          [
+            900,
+            500
+          ],
+          [
+            600,
+            750
+          ],
+          [
+            420,
+            1000
+          ],
+          [
+            345,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "A 15:00 mile is the agreed reference and 7:00 is the agreed outstanding mark. One-mile speed is the direct comparison."
+      },
+      {
+        "name": "5K run",
+        "group": "Conditioning and recovery",
+        "ids": [
+          2
+        ],
+        "weight": 45,
+        "transform": "speed",
+        "knots": [
+          [
+            5400,
+            0
+          ],
+          [
+            4200,
+            250
+          ],
+          [
+            3000,
+            500
+          ],
+          [
+            2100,
+            750
+          ],
+          [
+            1350,
+            1000
+          ],
+          [
+            1140,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Continuous effort over 5 km anchors sustained endurance. A 50:00 finish allows a brisk walk or walk-jog; a 22:30 finish is the established outstanding target."
+      },
+      {
+        "name": "400 m swim",
+        "group": "Conditioning and recovery",
+        "ids": [
+          3
+        ],
+        "weight": 20,
+        "transform": "speed",
+        "knots": [
+          [
+            1500,
+            0
+          ],
+          [
+            1080,
+            250
+          ],
+          [
+            780,
+            500
+          ],
+          [
+            570,
+            750
+          ],
+          [
+            435,
+            1000
+          ],
+          [
+            345,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Swimming rewards sustained work across a second modality. Technique and pool length influence time, so all grades use the same swim protocol."
+      },
+      {
+        "name": "One-minute rowing heart-rate recovery",
+        "group": "Conditioning and recovery",
+        "ids": [
+          4
+        ],
+        "weight": 5,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            7,
+            250
+          ],
+          [
+            14,
+            500
+          ],
+          [
+            21,
+            750
+          ],
+          [
+            28,
+            1000
+          ],
+          [
+            35,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "Custom moderate-row recovery is a small supporting measure. Credit ends at a 35 bpm fall under this exact finish-and-recovery protocol. These are performance targets, not medical thresholds."
+      },
+      {
+        "name": "100 m sprint",
+        "group": "Speed and change of direction",
+        "ids": [
+          5
+        ],
+        "weight": 55,
+        "transform": "speed",
+        "knots": [
+          [
+            40,
+            0
+          ],
+          [
+            26,
+            250
+          ],
+          [
+            20,
+            500
+          ],
+          [
+            16,
+            750
+          ],
+          [
+            14,
+            1000
+          ],
+          [
+            12.5,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Straight-line speed is the main test in this category. Use the same standing start and timing method."
+      },
+      {
+        "name": "Standing vertical jump",
+        "group": "Explosive power",
+        "ids": [
+          6
+        ],
+        "weight": 38,
+        "transform": "identity",
+        "knots": [
+          [
+            2,
+            0
+          ],
+          [
+            7,
+            250
+          ],
+          [
+            15,
+            500
+          ],
+          [
+            19,
+            750
+          ],
+          [
+            22,
+            1000
+          ],
+          [
+            30,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The standing jump is weighted above the approach jump because the latter also depends on practiced footwork."
+      },
+      {
+        "name": "Running vertical jump",
+        "group": "Explosive power",
+        "ids": [
+          7
+        ],
+        "weight": 22,
+        "transform": "identity",
+        "knots": [
+          [
+            3,
+            0
+          ],
+          [
+            10,
+            250
+          ],
+          [
+            18,
+            500
+          ],
+          [
+            23,
+            750
+          ],
+          [
+            27,
+            1000
+          ],
+          [
+            36,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The approach jump measures how much height you can produce after a consistent run-up."
+      },
+      {
+        "name": "5-10-5 shuttle",
+        "group": "Speed and change of direction",
+        "ids": [
+          8,
+          9
+        ],
+        "weight": 45,
+        "transform": "speed",
+        "knots": [
+          [
+            13,
+            0
+          ],
+          [
+            9,
+            250
+          ],
+          [
+            7,
+            500
+          ],
+          [
+            5.9,
+            750
+          ],
+          [
+            5.3,
+            1000
+          ],
+          [
+            4.7,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The second speed test samples braking and reacceleration. Use both starts and consistent timing."
+      },
+      {
+        "name": "Rotational medicine-ball throw",
+        "group": "Explosive power",
+        "ids": [
+          10,
+          11
+        ],
+        "weight": 25,
+        "transform": "identity",
+        "knots": [
+          [
+            36,
+            0
+          ],
+          [
+            90,
+            250
+          ],
+          [
+            155,
+            500
+          ],
+          [
+            210,
+            750
+          ],
+          [
+            260,
+            1000
+          ],
+          [
+            350,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Rotating a 10 lb ball develops a distinct throw. Short throws through 36 inches earn zero and the prescribed starting stance is fixed."
+      },
+      {
+        "name": "Seated forward medicine-ball throw",
+        "group": "Explosive power",
+        "ids": [
+          12
+        ],
+        "weight": 15,
+        "transform": "identity",
+        "knots": [
+          [
+            18,
+            0
+          ],
+          [
+            65,
+            250
+          ],
+          [
+            115,
+            500
+          ],
+          [
+            140,
+            750
+          ],
+          [
+            155,
+            1000
+          ],
+          [
+            200,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The seated throw samples upper-body power with little leg contribution. A published 10 lb seated protocol provides context; floor seating and measuring from the wall have their own anchors."
+      },
+      {
+        "name": "Strict pull-ups",
+        "group": "Muscular strength",
+        "ids": [
+          13
+        ],
+        "weight": 35,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            250
+          ],
+          [
+            3,
+            500
+          ],
+          [
+            7,
+            750
+          ],
+          [
+            12,
+            1000
+          ],
+          [
+            22,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The first strict pull-up and the agreed 12-rep benchmark are explicit milestones. Six-rep assistance gives partial credit below the first rep.",
+        "assist": {
+          "max_points": 200,
+          "exponent": 2
+        }
+      },
+      {
+        "name": "Strict push-ups",
+        "group": "Muscular endurance",
+        "ids": [
+          14
+        ],
+        "weight": 25,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            250
+          ],
+          [
+            16,
+            500
+          ],
+          [
+            30,
+            750
+          ],
+          [
+            45,
+            1000
+          ],
+          [
+            70,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "A repeatable pushing test balances the many trunk and hanging tests. Mayo Clinic reference targets provide context; its chin-to-floor protocol differs from the fixed chest target."
+      },
+      {
+        "name": "Lowest one-leg seat rise",
+        "group": "Muscular strength",
+        "ids": [
+          15,
+          16
+        ],
+        "weight": 20,
+        "transform": "negate",
+        "knots": [
+          [
+            36,
+            0
+          ],
+          [
+            27,
+            250
+          ],
+          [
+            23,
+            500
+          ],
+          [
+            20,
+            750
+          ],
+          [
+            17,
+            1000
+          ],
+          [
+            12,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "A seat rise samples single-leg force and control. Seat height also reflects limb length. The lowest scored seat is 12 inches."
+      },
+      {
+        "name": "Eight-rep dumbbell Romanian deadlift",
+        "group": "Muscular strength",
+        "ids": [
+          17
+        ],
+        "weight": 45,
+        "transform": "identity",
+        "knots": [
+          [
+            10,
+            0
+          ],
+          [
+            35,
+            250
+          ],
+          [
+            70,
+            500
+          ],
+          [
+            115,
+            750
+          ],
+          [
+            160,
+            1000
+          ],
+          [
+            220,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The eight-rep hinge is the principal measure of repeatable external-load strength. Use total weight from two equal dumbbells and a fixed depth."
+      },
+      {
+        "name": "Two-hand dead hang",
+        "group": "Muscular endurance",
+        "ids": [
+          18
+        ],
+        "weight": 8,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            250
+          ],
+          [
+            30,
+            500
+          ],
+          [
+            60,
+            750
+          ],
+          [
+            90,
+            1000
+          ],
+          [
+            150,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The two-hand hang samples support endurance. Its limited share recognizes overlap with one-arm hangs and pull-ups."
+      },
+      {
+        "name": "One-arm dead hang",
+        "group": "Muscular endurance",
+        "ids": [
+          19,
+          20
+        ],
+        "weight": 7,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            250
+          ],
+          [
+            5,
+            500
+          ],
+          [
+            15,
+            750
+          ],
+          [
+            25,
+            1000
+          ],
+          [
+            50,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Each arm is scored. The two sides together receive one event allocation so grip has a fixed role."
+      },
+      {
+        "name": "Wall sit",
+        "group": "Muscular endurance",
+        "ids": [
+          21
+        ],
+        "weight": 12,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            15,
+            250
+          ],
+          [
+            40,
+            500
+          ],
+          [
+            75,
+            750
+          ],
+          [
+            120,
+            1000
+          ],
+          [
+            240,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "The wall sit supplies a lower-body endurance measure with a reproducible hip height."
+      },
+      {
+        "name": "Front plank",
+        "group": "Muscular endurance",
+        "ids": [
+          22
+        ],
+        "weight": 16,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            25,
+            250
+          ],
+          [
+            75,
+            500
+          ],
+          [
+            110,
+            750
+          ],
+          [
+            150,
+            1000
+          ],
+          [
+            225,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Research reports about 124 s average for college-aged men. The 75 s reference is a model estimate for a broader adult population; the protocol ends on loss of position."
+      },
+      {
+        "name": "Side plank",
+        "group": "Muscular endurance",
+        "ids": [
+          23,
+          24
+        ],
+        "weight": 15,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            250
+          ],
+          [
+            32,
+            500
+          ],
+          [
+            55,
+            750
+          ],
+          [
+            75,
+            1000
+          ],
+          [
+            120,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Separate lateral holds sample asymmetric trunk endurance. Each side uses the same position and grading curve."
+      },
+      {
+        "name": "Hanging knee raises",
+        "group": "Muscular endurance",
+        "ids": [
+          25
+        ],
+        "weight": 9,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            250
+          ],
+          [
+            6,
+            500
+          ],
+          [
+            11,
+            750
+          ],
+          [
+            16,
+            1000
+          ],
+          [
+            28,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Dynamic trunk work is included with limited weight because grip also limits hanging knee raises."
+      },
+      {
+        "name": "Captain's-chair straight-leg raises",
+        "group": "Muscular endurance",
+        "ids": [
+          26
+        ],
+        "weight": 8,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            250
+          ],
+          [
+            4,
+            500
+          ],
+          [
+            8,
+            750
+          ],
+          [
+            12,
+            1000
+          ],
+          [
+            20,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Forearm support reduces grip demands. Straight legs supply a consistently different lever from the hanging knee raise."
+      },
+      {
+        "name": "Standing toe touch",
+        "group": "Mobility and flexibility",
+        "ids": [
+          27
+        ],
+        "weight": 15,
+        "transform": "identity",
+        "knots": [
+          [
+            -16,
+            0
+          ],
+          [
+            -9,
+            250
+          ],
+          [
+            -4,
+            500
+          ],
+          [
+            -1,
+            750
+          ],
+          [
+            1,
+            1000
+          ],
+          [
+            4,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "The signed floor distance preserves gains through toe level. Credit plateaus four inches past the support surface."
+      },
+      {
+        "name": "Seated toe touch",
+        "group": "Mobility and flexibility",
+        "ids": [
+          28
+        ],
+        "weight": 8,
+        "transform": "identity",
+        "knots": [
+          [
+            -16,
+            0
+          ],
+          [
+            -8,
+            250
+          ],
+          [
+            -3,
+            500
+          ],
+          [
+            0,
+            750
+          ],
+          [
+            2,
+            1000
+          ],
+          [
+            4,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "Seated reach supplements the standing reach with a smaller allocation to account for overlap."
+      },
+      {
+        "name": "Knee-to-wall ankle distance",
+        "group": "Mobility and flexibility",
+        "ids": [
+          29,
+          30
+        ],
+        "weight": 32,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            250
+          ],
+          [
+            2.5,
+            500
+          ],
+          [
+            3.5,
+            750
+          ],
+          [
+            4.25,
+            1000
+          ],
+          [
+            5,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "Weight-bearing ankle mobility has a clear endpoint and is measured separately on each side."
+      },
+      {
+        "name": "Shoulder flexibility",
+        "group": "Mobility and flexibility",
+        "ids": [
+          31,
+          32
+        ],
+        "weight": 25,
+        "transform": "identity",
+        "knots": [
+          [
+            -15,
+            0
+          ],
+          [
+            -8,
+            250
+          ],
+          [
+            -3,
+            500
+          ],
+          [
+            0,
+            750
+          ],
+          [
+            1,
+            1000
+          ],
+          [
+            2,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "Shoulder reach records the signed fingertip gap for each configuration. Useful overlap receives full credit at two inches."
+      },
+      {
+        "name": "Seated trunk rotation",
+        "group": "Mobility and flexibility",
+        "ids": [
+          33,
+          34
+        ],
+        "weight": 20,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            18,
+            250
+          ],
+          [
+            33,
+            500
+          ],
+          [
+            42,
+            750
+          ],
+          [
+            50,
+            1000
+          ],
+          [
+            55,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "Use the same seated bar-in-front rotation protocol. The score plateaus past 55 degrees."
+      },
+      {
+        "name": "Single-leg balance, eyes open",
+        "group": "Balance and coordination",
+        "ids": [
+          35,
+          36
+        ],
+        "weight": 15,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            250
+          ],
+          [
+            40,
+            500
+          ],
+          [
+            46,
+            750
+          ],
+          [
+            55,
+            1000
+          ],
+          [
+            65,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "A healthy-adult study capped trials at 45 s and many participants reached its ceiling. The 40 s reference reflects that finding. Longer goals are design choices and use the same uncapped timing protocol."
+      },
+      {
+        "name": "Single-leg balance, eyes closed",
+        "group": "Balance and coordination",
+        "ids": [
+          37,
+          38
+        ],
+        "weight": 40,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            250
+          ],
+          [
+            12,
+            500
+          ],
+          [
+            20,
+            750
+          ],
+          [
+            30,
+            1000
+          ],
+          [
+            45,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap",
+        "rationale": "A healthy-adult study reported best-of-three means near 9-17 s for men ages 18-59 with eyes closed. The fixed reference is 12 s."
+      },
+      {
+        "name": "Consecutive jump-rope turns",
+        "group": "Balance and coordination",
+        "ids": [
+          39
+        ],
+        "weight": 45,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0
+          ],
+          [
+            5,
+            250
+          ],
+          [
+            30,
+            500
+          ],
+          [
+            85,
+            750
+          ],
+          [
+            150,
+            1000
+          ],
+          [
+            400,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "rationale": "Rope turns sample rhythm and repeatable coordination. The long-run tail has diminishing marginal credit."
+      }
+    ]
+  },
+  {
+    "id": "1.1",
+    "name": "Lifetime index 1.1",
+    "description": "Original seven-category index and 1,000-point rescaling. The original category arithmetic means and body square-root mean are preserved. Complete coverage is required for an overall score.",
+    "missing": "incomplete",
+    "body_power": 0.5,
+    "side_low_weight": 0.6666666666666666,
+    "groups": [
+      {
+        "name": "Cardio",
+        "weight": 22.0,
+        "power": 1
+      },
+      {
+        "name": "Speed and power",
+        "weight": 20.0,
+        "power": 1
+      },
+      {
+        "name": "Strength",
+        "weight": 24,
+        "power": 1
+      },
+      {
+        "name": "Grip",
+        "weight": 6,
+        "power": 1
+      },
+      {
+        "name": "Core and leg endurance",
+        "weight": 12.0,
+        "power": 1
+      },
+      {
+        "name": "Mobility",
+        "weight": 9.0,
+        "power": 1
+      },
+      {
+        "name": "Balance and coordination",
+        "weight": 7.0,
+        "power": 1
+      }
+    ],
+    "events": [
+      {
+        "name": "One-mile run",
+        "group": "Cardio",
+        "ids": [
+          1
+        ],
+        "weight": 31.818181818182,
+        "transform": "speed",
+        "knots": [
+          [
+            null,
+            0.0
+          ],
+          [
+            720,
+            333.3333333333333
+          ],
+          [
+            540,
+            666.6666666666666
+          ],
+          [
+            420,
+            1000.0
+          ],
+          [
+            345,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "5K run",
+        "group": "Cardio",
+        "ids": [
+          2
+        ],
+        "weight": 36.363636363636,
+        "transform": "speed",
+        "knots": [
+          [
+            null,
+            0.0
+          ],
+          [
+            2280,
+            333.3333333333333
+          ],
+          [
+            1740,
+            666.6666666666666
+          ],
+          [
+            1350,
+            1000.0
+          ],
+          [
+            1140,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "400 m swim",
+        "group": "Cardio",
+        "ids": [
+          3
+        ],
+        "weight": 25.0,
+        "transform": "speed",
+        "knots": [
+          [
+            null,
+            0.0
+          ],
+          [
+            720,
+            333.3333333333333
+          ],
+          [
+            540,
+            666.6666666666666
+          ],
+          [
+            435,
+            1000.0
+          ],
+          [
+            345,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "One-minute rowing heart-rate recovery",
+        "group": "Cardio",
+        "ids": [
+          4
+        ],
+        "weight": 6.818181818182,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            8,
+            333.3333333333333
+          ],
+          [
+            16,
+            666.6666666666666
+          ],
+          [
+            25,
+            1000.0
+          ],
+          [
+            35,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "100 m sprint",
+        "group": "Speed and power",
+        "ids": [
+          5
+        ],
+        "weight": 25.0,
+        "transform": "speed",
+        "knots": [
+          [
+            null,
+            0.0
+          ],
+          [
+            22,
+            333.3333333333333
+          ],
+          [
+            17,
+            666.6666666666666
+          ],
+          [
+            14,
+            1000.0
+          ],
+          [
+            12.5,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Standing vertical jump",
+        "group": "Speed and power",
+        "ids": [
+          6
+        ],
+        "weight": 20.0,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            8,
+            333.3333333333333
+          ],
+          [
+            15,
+            666.6666666666666
+          ],
+          [
+            22,
+            1000.0
+          ],
+          [
+            30,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Running vertical jump",
+        "group": "Speed and power",
+        "ids": [
+          7
+        ],
+        "weight": 15.0,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            11,
+            333.3333333333333
+          ],
+          [
+            19,
+            666.6666666666666
+          ],
+          [
+            27,
+            1000.0
+          ],
+          [
+            36,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "5-10-5 shuttle",
+        "group": "Speed and power",
+        "ids": [
+          8,
+          9
+        ],
+        "weight": 20.0,
+        "transform": "speed",
+        "knots": [
+          [
+            null,
+            0.0
+          ],
+          [
+            7.5,
+            333.3333333333333
+          ],
+          [
+            6.2,
+            666.6666666666666
+          ],
+          [
+            5.3,
+            1000.0
+          ],
+          [
+            4.7,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Rotational medicine-ball throw",
+        "group": "Speed and power",
+        "ids": [
+          10,
+          11
+        ],
+        "weight": 12.5,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            110,
+            333.3333333333333
+          ],
+          [
+            180,
+            666.6666666666666
+          ],
+          [
+            260,
+            1000.0
+          ],
+          [
+            350,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Seated forward medicine-ball throw",
+        "group": "Speed and power",
+        "ids": [
+          12
+        ],
+        "weight": 7.5,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            75,
+            333.3333333333333
+          ],
+          [
+            115,
+            666.6666666666666
+          ],
+          [
+            155,
+            1000.0
+          ],
+          [
+            200,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Strict pull-ups",
+        "group": "Strength",
+        "ids": [
+          13
+        ],
+        "weight": 33.333333333333,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            1,
+            333.3333333333333
+          ],
+          [
+            5,
+            666.6666666666666
+          ],
+          [
+            12,
+            1000.0
+          ],
+          [
+            22,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log",
+        "assist": {
+          "max_points": 266.6666666666667,
+          "exponent": 2
+        }
+      },
+      {
+        "name": "Strict push-ups",
+        "group": "Strength",
+        "ids": [
+          14
+        ],
+        "weight": 20.833333333333,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            8,
+            333.3333333333333
+          ],
+          [
+            25,
+            666.6666666666666
+          ],
+          [
+            45,
+            1000.0
+          ],
+          [
+            70,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Lowest one-leg seat rise",
+        "group": "Strength",
+        "ids": [
+          15,
+          16
+        ],
+        "weight": 16.666666666667,
+        "transform": "negate",
+        "knots": [
+          [
+            38,
+            0.0
+          ],
+          [
+            25,
+            333.3333333333333
+          ],
+          [
+            21,
+            666.6666666666666
+          ],
+          [
+            17,
+            1000.0
+          ],
+          [
+            12,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Eight-rep dumbbell Romanian deadlift",
+        "group": "Strength",
+        "ids": [
+          17
+        ],
+        "weight": 29.166666666667,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            50,
+            333.3333333333333
+          ],
+          [
+            100,
+            666.6666666666666
+          ],
+          [
+            160,
+            1000.0
+          ],
+          [
+            220,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Two-hand dead hang",
+        "group": "Grip",
+        "ids": [
+          18
+        ],
+        "weight": 33.333333333333,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            15,
+            333.3333333333333
+          ],
+          [
+            45,
+            666.6666666666666
+          ],
+          [
+            90,
+            1000.0
+          ],
+          [
+            150,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "One-arm dead hang",
+        "group": "Grip",
+        "ids": [
+          19,
+          20
+        ],
+        "weight": 66.666666666667,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            1,
+            333.3333333333333
+          ],
+          [
+            8,
+            666.6666666666666
+          ],
+          [
+            25,
+            1000.0
+          ],
+          [
+            50,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Wall sit",
+        "group": "Core and leg endurance",
+        "ids": [
+          21
+        ],
+        "weight": 16.666666666667,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            20,
+            333.3333333333333
+          ],
+          [
+            60,
+            666.6666666666666
+          ],
+          [
+            120,
+            1000.0
+          ],
+          [
+            240,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Front plank",
+        "group": "Core and leg endurance",
+        "ids": [
+          22
+        ],
+        "weight": 20.833333333333,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            30,
+            333.3333333333333
+          ],
+          [
+            75,
+            666.6666666666666
+          ],
+          [
+            135,
+            1000.0
+          ],
+          [
+            225,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Side plank",
+        "group": "Core and leg endurance",
+        "ids": [
+          23,
+          24
+        ],
+        "weight": 29.166666666667,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            15,
+            333.3333333333333
+          ],
+          [
+            40,
+            666.6666666666666
+          ],
+          [
+            75,
+            1000.0
+          ],
+          [
+            120,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Hanging knee raises",
+        "group": "Core and leg endurance",
+        "ids": [
+          25
+        ],
+        "weight": 16.666666666667,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            2,
+            333.3333333333333
+          ],
+          [
+            8,
+            666.6666666666666
+          ],
+          [
+            16,
+            1000.0
+          ],
+          [
+            28,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Captain's-chair straight-leg raises",
+        "group": "Core and leg endurance",
+        "ids": [
+          26
+        ],
+        "weight": 16.666666666667,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            1,
+            333.3333333333333
+          ],
+          [
+            5,
+            666.6666666666666
+          ],
+          [
+            12,
+            1000.0
+          ],
+          [
+            20,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      },
+      {
+        "name": "Standing toe touch",
+        "group": "Mobility",
+        "ids": [
+          27
+        ],
+        "weight": 13.888888888889,
+        "transform": "identity",
+        "knots": [
+          [
+            -16,
+            0.0
+          ],
+          [
+            -8,
+            333.3333333333333
+          ],
+          [
+            -3,
+            666.6666666666666
+          ],
+          [
+            0,
+            1000.0
+          ],
+          [
+            4,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Seated toe touch",
+        "group": "Mobility",
+        "ids": [
+          28
+        ],
+        "weight": 8.333333333333,
+        "transform": "identity",
+        "knots": [
+          [
+            -16,
+            0.0
+          ],
+          [
+            -8,
+            333.3333333333333
+          ],
+          [
+            -3,
+            666.6666666666666
+          ],
+          [
+            0,
+            1000.0
+          ],
+          [
+            4,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Knee-to-wall ankle distance",
+        "group": "Mobility",
+        "ids": [
+          29,
+          30
+        ],
+        "weight": 33.333333333333,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            1,
+            333.3333333333333
+          ],
+          [
+            2.5,
+            666.6666666666666
+          ],
+          [
+            4,
+            1000.0
+          ],
+          [
+            5,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Shoulder flexibility",
+        "group": "Mobility",
+        "ids": [
+          31,
+          32
+        ],
+        "weight": 22.222222222222,
+        "transform": "identity",
+        "knots": [
+          [
+            -16,
+            0.0
+          ],
+          [
+            -9,
+            333.3333333333333
+          ],
+          [
+            -4,
+            666.6666666666666
+          ],
+          [
+            0,
+            1000.0
+          ],
+          [
+            2,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Seated trunk rotation",
+        "group": "Mobility",
+        "ids": [
+          33,
+          34
+        ],
+        "weight": 22.222222222222,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            20,
+            333.3333333333333
+          ],
+          [
+            35,
+            666.6666666666666
+          ],
+          [
+            45,
+            1000.0
+          ],
+          [
+            55,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Single-leg balance, eyes open",
+        "group": "Balance and coordination",
+        "ids": [
+          35,
+          36
+        ],
+        "weight": 21.428571428571,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            5,
+            333.3333333333333
+          ],
+          [
+            15,
+            666.6666666666666
+          ],
+          [
+            30,
+            1000.0
+          ],
+          [
+            45,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Single-leg balance, eyes closed",
+        "group": "Balance and coordination",
+        "ids": [
+          37,
+          38
+        ],
+        "weight": 35.714285714286,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            2,
+            333.3333333333333
+          ],
+          [
+            6,
+            666.6666666666666
+          ],
+          [
+            15,
+            1000.0
+          ],
+          [
+            45,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "cap"
+      },
+      {
+        "name": "Consecutive jump-rope turns",
+        "group": "Balance and coordination",
+        "ids": [
+          39
+        ],
+        "weight": 42.857142857143,
+        "transform": "identity",
+        "knots": [
+          [
+            0,
+            0.0
+          ],
+          [
+            10,
+            333.3333333333333
+          ],
+          [
+            50,
+            666.6666666666666
+          ],
+          [
+            150,
+            1000.0
+          ],
+          [
+            400,
+            1333.3333333333333
+          ]
+        ],
+        "tail": "log"
+      }
+    ]
+  }
+]
