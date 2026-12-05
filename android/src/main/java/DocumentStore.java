@@ -37,10 +37,33 @@ final class DocumentStore {
         api = Python.getInstance().getModule("mobile_api");
     }
 
-    private File working() { return new File(folder, prefs.getString("file", "meat-pilot.ods")); }
+    private File working() {
+        String peer = prefs.getString("peerPath", "");
+        return peer.isEmpty() ? new File(folder, prefs.getString("file", "meat-pilot.ods")) : new File(peer);
+    }
+    synchronized String activePath() { return working().getAbsolutePath(); }
+    String revision() {
+        File file = working();
+        return file.getPath()+"|"+file.lastModified()+"|"+file.length();
+    }
     Uri uri() {
         String value = prefs.getString("uri", "");
         return value.isEmpty() ? null : Uri.parse(value);
+    }
+    private SharedPreferences phoneBooks() { return context.getSharedPreferences("phone-copies", Context.MODE_PRIVATE); }
+    synchronized org.json.JSONArray phoneCopies() throws Exception {
+        org.json.JSONArray copies = new org.json.JSONArray();
+        for (java.util.Map.Entry<String, ?> entry : phoneBooks().getAll().entrySet()) {
+            File book = new File(entry.getKey());
+            if (book.isFile()) copies.put(new JSONObject().put("key", book.toString()).put("name", entry.getValue())
+                .put("current", book.equals(working())));
+        }
+        return copies;
+    }
+    synchronized void openPhoneCopy(String key) throws Exception {
+        String title = phoneBooks().getString(key, null);
+        if (title == null) throw new IOException("Choose a saved phone workbook.");
+        openPeerFile(key, title);
     }
     synchronized String name() { return prefs.getString("name", "meat-pilot.ods"); }
 
@@ -111,7 +134,7 @@ final class DocumentStore {
         return result.get("data");
     }
     private void select(File file, Uri uri, String name, String hash) {
-        prefs.edit().putString("file", file.getName()).putString("uri", uri == null ? "" : uri.toString())
+        prefs.edit().remove("peerPath").putString("file", file.getName()).putString("uri", uri == null ? "" : uri.toString())
              .putString("name", name).putString("baseline", hash).putBoolean("readOnly",false).commit();
     }
     private void replace(File source, File target) throws IOException {
@@ -164,6 +187,41 @@ final class DocumentStore {
         }
         return result;
     }
+    interface ShareFile { JSONObject register(File file, String name) throws Exception; }
+
+    // A SAF provider can replace its ODS outside our process. Register a private snapshot
+    // instead so that the peer engine and foreground logging always lock the same file.
+    synchronized JSONObject share(ShareFile register) throws Exception {
+        if (uri() != null) reconcile();
+        File local = working();
+        if (!local.isFile()) data(run(local, "state", "{}"));
+        if (uri() == null) {
+            JSONObject shared = register.register(local, name());
+            phoneBooks().edit().putString(local.toString(), name()).commit();
+            return shared;
+        }
+        File snapshot = File.createTempFile("shared-", ".ods", folder);
+        boolean registered = false;
+        try {
+            Files.copy(local.toPath(), snapshot.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            JSONObject result = register.register(snapshot, name());
+            registered = true;
+            openPeerFile(result.getString("path"), result.getString("name"));
+            return result;
+        } finally { if (!registered) snapshot.delete(); }
+    }
+    synchronized void openPeerFile(String path, String title) throws Exception {
+        File next = new File(path).getCanonicalFile();
+        if (!next.toPath().startsWith(context.getFilesDir().getCanonicalFile().toPath())
+                || !next.isFile() || !next.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".ods")) {
+            throw new IOException("Cannot open the shared phone workbook.");
+        }
+        if (uri() != null && working().isFile() && !digest(working()).equals(prefs.getString("baseline", ""))) reconcile();
+        data(run(next, "state", "{}"));
+        phoneBooks().edit().putString(next.toString(), title).commit();
+        prefs.edit().putString("peerPath", next.toString()).putString("name", title)
+            .remove("uri").remove("baseline").putBoolean("readOnly", false).commit();
+    }
     synchronized void open(Uri u) throws Exception {
         if (u.equals(uri())) { reconcile(); return; }
         if (working().exists() && uri() != null && !digest(working()).equals(prefs.getString("baseline",""))) reconcile();
@@ -195,7 +253,7 @@ final class DocumentStore {
                 data(run(built, "state", "{}")); source = built;
             } else if (!source.isFile()) { data(run(source, "state", "{}")); }
             send(dest, source);
-            selectDocument(dest);
+            if (blank || !phoneBooks().contains(source.toString())) selectDocument(dest);
         } finally { if (built != null) built.delete(); }
     }
     synchronized void demo() throws Exception {

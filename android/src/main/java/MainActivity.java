@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.window.OnBackInvokedDispatcher;
@@ -20,8 +22,6 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.chaquo.python.Python;
-import com.chaquo.python.android.AndroidPlatform;
 import org.json.JSONObject;
 
 import java.util.concurrent.ExecutorService;
@@ -36,11 +36,27 @@ public final class MainActivity extends Activity {
     private FrameLayout content;
     private WebView web;
     private boolean ready;
+    private static final int LAN_PERMISSION = 120;
+    private PeerSession peers;
+    private String permissionRequest;
+    private final Handler mainThread = new Handler(Looper.getMainLooper());
+    private String revision = "";
+    private final Runnable checkWorkbook = new Runnable() {
+        public void run() {
+            DocumentStore active = store;
+            if (ready && active != null && peers.enabled()) {
+                String stamp = active.revision();
+                if (!stamp.equals(revision)) { revision = stamp; refresh(); }
+            }
+            mainThread.postDelayed(this, 4000);
+        }
+    };
     private String exportId="";
     private Uri migrateSource;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        peers = PeerSession.get(this);
         if (saved != null) {
             exportId = saved.getString("export", "");
             String source = saved.getString("legacy");
@@ -66,7 +82,7 @@ public final class MainActivity extends Activity {
         content.addView(splash);
         files.execute(() -> {
             try {
-                if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
+                PeerSession.initializePython(this);
                 store = new DocumentStore(getApplicationContext());
                 runOnUiThread(() -> { if (!isDestroyed()) showWeb(); });
             } catch (Exception e) {
@@ -104,6 +120,16 @@ public final class MainActivity extends Activity {
         content.addView(web);
         web.loadUrl(START_PAGE);
     }
+    @Override public void onStart() {
+        super.onStart();
+        peers.foreground(true);
+        mainThread.post(checkWorkbook);
+    }
+    @Override public void onStop() {
+        mainThread.removeCallbacks(checkWorkbook);
+        peers.foreground(false);
+        super.onStop();
+    }
     @Override public void onResume() { super.onResume(); if (ready) refresh(); }
     private String message(Exception e) { return e.getMessage()==null ? e.getClass().getSimpleName() : e.getMessage(); }
     private void refresh() {
@@ -116,10 +142,45 @@ public final class MainActivity extends Activity {
     }
     final class Bridge {
         @JavascriptInterface public String call(String method, String payload) {
-            try { return store.call(method, payload).toString(); }
+            try {
+                JSONObject result = store.call(method, payload);
+                if (result.optBoolean("ok") && peers.enabled() && ("save".equals(method) || "delete".equals(method)
+                        || "import_model".equals(method) || "add_tests".equals(method))) SyncJob.schedule(MainActivity.this, true);
+                return result.toString();
+            }
             catch (Exception e) { return "{\"ok\":false,\"error\":"+JSONObject.quote(message(e))+"}"; }
         }
+        @JavascriptInterface public void peer(String id, String action, String json) {
+            if ("enable".equals(action) && !peers.allowed()) {
+                runOnUiThread(() -> {
+                    if (permissionRequest != null) { peerResult(id, null, "A permission request is already open."); return; }
+                    permissionRequest = id;
+                    requestPermissions(new String[]{PeerSession.LAN}, LAN_PERMISSION);
+                });
+            } else runPeer(id, action, json);
+        }
         @JavascriptInterface public void pick(String action) { runOnUiThread(() -> pickFile(action)); }
+    }
+
+    private void runPeer(String id, String action, String json) {
+        try {
+            JSONObject payload = new JSONObject(json);
+            peers.execute(action, payload, store, (value, error) -> runOnUiThread(() -> peerResult(id, value, error)));
+        } catch (Exception e) { runOnUiThread(() -> peerResult(id, null, message(e))); }
+    }
+    private void peerResult(String id, Object value, String error) {
+        if (!ready || isDestroyed()) return;
+        String result = error == null ? new org.json.JSONArray().put(value).toString() : "[null]";
+        web.evaluateJavascript("window.MPPeer && window.MPPeer.receive(" + JSONObject.quote(id)
+            + "," + result + "[0]," + (error == null ? "null" : JSONObject.quote(error)) + ")", null);
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != LAN_PERMISSION || permissionRequest == null) return;
+        String id = permissionRequest;
+        permissionRequest = null;
+        if (peers.allowed()) runPeer(id, "enable", "{}");
+        else peerResult(id, null, "Local network access was declined. Allow Nearby devices in Android app settings to sync.");
     }
 
     private void pickFile(String action) {
