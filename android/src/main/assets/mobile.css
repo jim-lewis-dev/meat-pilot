@@ -125,7 +125,6 @@ table .cell-button {appearance:none;text-align:left;background:transparent;borde
 #peer-panel {display:grid;gap:14px}
 .peer-block {display:grid;gap:9px;padding:12px 0;border-top:1px solid var(--line)}
 .peer-block h3 {letter-spacing:-.01em}
-.peer-line,.peer-choice {display:flex;align-items:flex-start;flex-direction:column;gap:4px;overflow-wrap:anywhere}
-.peer-choice {background:var(--pale);padding:10px;border-radius:6px}
+.peer-line {display:flex;align-items:flex-start;flex-direction:column;gap:4px;overflow-wrap:anywhere}
 .peer-message {padding:9px;background:var(--pale);border-radius:6px}
 .peer-code {font-size:1.65rem;letter-spacing:.12em;color:var(--forest)}

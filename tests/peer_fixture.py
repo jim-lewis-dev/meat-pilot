@@ -14,13 +14,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from peer_service import open_service
 from workbook import Workbook
 
-PACKAGE = "dev.jimlewis.meatpilot"
+PACKAGE = "dev.jimlewis.meatpilot.sync"
 BOOK_NAME = "Interop training.ods"
 BASELINE = "2026-01-01 08:05:10"
 GYM = "2026-01-02 07:21:37"
 HOME = "2026-01-02 09:24:12"
-BACKGROUND_PHONE = "2026-01-03 07:32:41"
-BACKGROUND_HOME = "2026-01-03 09:41:53"
+SECOND_PHONE = "2026-01-03 07:32:41"
+SECOND_HOME = "2026-01-03 09:41:53"
 
 
 def device(*args):
@@ -54,6 +54,12 @@ def save(path, timestamp, value):
     Workbook(path).save_observation(dict(id=13, timestamp=timestamp, value=value))
 
 
+def correct(path, timestamp, **fields):
+    book = Workbook(path)
+    original = next(row for row in book.observations if row["timestamp"] == timestamp)
+    book.save_observation({**original, **fields}, original=original)
+
+
 def run(root):
     root.mkdir(parents=True, exist_ok=True)
     path = root / BOOK_NAME
@@ -82,32 +88,48 @@ def run(root):
         wait_for("phone to verify its first downloaded measurement", lambda: reported("joined") == "yes")
         service.call("pair_close")
         service.close()
-        signal("offline")
-        wait_for("gym measurement saved while desktop is unavailable", lambda: reported("gym") == "yes")
+        # Both devices will correct BASELINE while disconnected. Order their actual
+        # saves across clock domains so the assertions never depend on a lucky tie.
+        correct(path, BASELINE, value=4, notes="Desktop note")
         save(path, HOME, 6)
+        desktop_saved = time.time_ns() // 1_000_000_000
+        wait_for("phone clock to pass the desktop save", lambda: int(device("date", "+%s") or 0) > desktop_saved)
+        signal("offline")
+        wait_for("gym measurement and later phone correction", lambda: reported("gym") == "yes")
         service = start()
         def matches(expected):
             rows = Workbook(path).observations
-            return len(rows) == len(expected) and {r["timestamp"]: r["value"] for r in rows} == expected
+            return (len(rows) == len(expected)
+                    and {r["timestamp"]: r["value"] for r in rows} == expected
+                    and any(r["timestamp"] == BASELINE and r["notes"] == "Desktop note" for r in rows))
 
-        foreground = {BASELINE: 3, GYM: 12, HOME: 6}
+        foreground = {BASELINE: 8, GYM: 12, HOME: 6}
         wait_for("desktop to receive phone's offline measurement", lambda: matches(foreground))
+        service.close()
         signal("desktop-verified")
-        wait_for("phone to stop foreground sync and save a second offline result",
-                 lambda: reported("background-ready") == "yes")
-        save(path, BACKGROUND_HOME, 9)
-        expected = {**foreground, BACKGROUND_HOME: 9}
+        phone_saved_ms = int(wait_for("the phone app to close", lambda: reported("phone-hidden")))
+        wait_for("desktop clock to pass the phone save", lambda: time.time_ns() // 1_000_000 > phone_saved_ms)
+        correct(path, GYM, value=14)
+        save(path, SECOND_HOME, 9)
+        service = start()
+        # The emulator's adb forward remains in place. A stopped activity must not
+        # expose its catalog or upload its pending row when the host comes online.
+        phone = reported("proof").split()[0]
+        try:
+            service.sync_peer(phone)
+        except (OSError, ValueError, RuntimeError):
+            pass
+        else:
+            raise AssertionError("The phone synchronized while the app was closed.")
+        expected = {**foreground, GYM: 14, SECOND_HOME: 9}
         if not matches(expected):
-            raise AssertionError("The phone edit arrived before the scheduled job ran.")
-        # Trigger Android's normal JobService through the OS to avoid waiting for its
-        # periodic scheduling window. Only the app's peer protocol exchanges workbook data.
-        subprocess.run(["adb", "shell", "cmd", "jobscheduler", "run", "-f", PACKAGE, "4201"],
-                       check=True, timeout=15)
-        expected[BACKGROUND_PHONE] = 7
-        wait_for("the background job to deliver the phone edit to Linux", lambda: matches(expected))
-        signal("background-desktop-verified")
+            raise AssertionError("The closed phone app sent its pending edit.")
+        signal("desktop-ready")
+        expected[SECOND_PHONE] = 7
+        wait_for("the reopened phone to deliver its pending measurement", lambda: matches(expected))
+        signal("reopened-verified")
         wait_for("phone to verify all five results", lambda: reported("verified") == "yes")
-        print("Android and Linux verified all five measurements after both foreground and JobScheduler sync.", flush=True)
+        print("Android and Linux verified five measurements, independent notes, both latest corrections, and foreground-only sync.", flush=True)
     finally:
         service.close()
 

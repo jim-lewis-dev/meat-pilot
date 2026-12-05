@@ -48,23 +48,6 @@ final class PeerSession {
             catch (Exception e) { android.util.Log.w("MeatPilot", "Device sync lifecycle", e); }
         });
     }
-    Future<?> background(android.net.Network network, Runnable done) {
-        return executor.submit(() -> {
-            android.net.ConnectivityManager cm = context.getSystemService(android.net.ConnectivityManager.class);
-            android.net.Network previous = cm.getBoundNetworkForProcess();
-            boolean bound = !foreground && service == null && network != null && cm.bindProcessToNetwork(network);
-            try {
-                start();
-                if (service != null) send("sync", new JSONObject());
-            } catch (Exception e) {
-                android.util.Log.i("MeatPilot", "Wi-Fi sync will retry", e);
-            } finally {
-                try { if (!foreground) stop(); }
-                finally { if (bound) cm.bindProcessToNetwork(previous); done.run(); }
-            }
-        });
-    }
-
     private PeerSession(Context context) {
         this.context = context.getApplicationContext();
         config = context.getSharedPreferences("device-sync", Context.MODE_PRIVATE);
@@ -73,7 +56,7 @@ final class PeerSession {
     boolean allowed() { return context.checkSelfPermission(LAN) == PackageManager.PERMISSION_GRANTED; }
     boolean enabled() { return config.getBoolean("enabled", false); }
     void start() throws IOException {
-        if (service != null || !enabled() || !allowed()) return;
+        if (!foreground || service != null || !enabled() || !allowed()) return;
         File directory = new File(context.getFilesDir(), "device-sync");
         if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Could not create the sync folder.");
         initializePython(context);
@@ -102,11 +85,10 @@ final class PeerSession {
         return reply.get("data");
     }
     Object request(String action, JSONObject payload, DocumentStore store) throws Exception {
-        if (action.equals("disable")) { config.edit().putBoolean("enabled", false).commit(); SyncJob.cancel(context); stop(); action = "status"; }
+        if (action.equals("disable")) { config.edit().putBoolean("enabled", false).commit(); stop(); action = "status"; }
         if (action.equals("enable")) {
             if (!allowed()) throw new IOException("Allow nearby devices in Android settings to use device sync.");
             config.edit().putBoolean("enabled", true).commit();
-            SyncJob.schedule(context, false);
             action = "status";
         }
         if (action.equals("open_copy")) {
@@ -133,14 +115,11 @@ final class PeerSession {
                 status.put("enabled", true).put("allowed", true).put("external", store.uri() != null).put("copies", store.phoneCopies());
                 return status;
             case "share":
-                JSONObject shared = store.share((file, name) -> (JSONObject) send("share", new JSONObject()
+                return store.share((file, name) -> (JSONObject) send("share", new JSONObject()
                     .put("path", file.toString()).put("name", name)));
-                SyncJob.schedule(context, true);
-                return shared;
             case "join":
                 JSONObject joined = (JSONObject) send("join", payload);
                 store.openPeerFile(joined.getString("path"), joined.getString("name"));
-                SyncJob.schedule(context, true);
                 return joined;
             case "open":
                 JSONArray books = ((JSONObject) send("status", new JSONObject().put("path", store.activePath()))).getJSONArray("workbooks");
@@ -154,7 +133,7 @@ final class PeerSession {
                 throw new IOException("This workbook is no longer shared on this phone.");
             case "pair_open": case "pair_poll": case "pair_close": case "pair_lookup":
             case "pair_request": case "pair_approve": case "pair_cancel":
-            case "available": case "unshare": case "sync": case "forget": case "resolve":
+            case "available": case "unshare": case "sync": case "forget":
                 return send(action, payload);
             default: throw new IOException("Unknown device sync action.");
         }

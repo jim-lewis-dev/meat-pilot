@@ -3,6 +3,8 @@ package dev.jimlewis.meatpilot;
 import android.app.job.JobScheduler;
 import android.content.Context;
 import android.os.SystemClock;
+import androidx.lifecycle.Lifecycle;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -25,8 +27,8 @@ public class PeerInteropTest {
     private static final String GYM = "2026-01-02 07:21:37";
     private static final String HOME = "2026-01-02 09:24:12";
 
-    private static final String BACKGROUND_PHONE = "2026-01-03 07:32:41";
-    private static final String BACKGROUND_HOME = "2026-01-03 09:41:53";
+    private static final String SECOND_PHONE = "2026-01-03 07:32:41";
+    private static final String SECOND_HOME = "2026-01-03 09:41:53";
 
     private Context context;
     private PeerSession session;
@@ -40,14 +42,25 @@ public class PeerInteropTest {
         assertTrue(reply.optString("error"), reply.getBoolean("ok"));
         return reply.getJSONObject("data");
     }
-    private boolean has(String timestamp, int value) throws Exception {
+    private JSONObject observation(String timestamp) throws Exception {
         JSONArray rows = state().getJSONArray("observations");
         for (int i=0; i<rows.length(); i++) {
             JSONObject row = rows.getJSONObject(i);
-            if (row.getInt("id")==13 && timestamp.equals(row.getString("timestamp"))
-                    && row.getDouble("value")==value) return true;
+            if (row.getInt("id")==13 && timestamp.equals(row.getString("timestamp"))) return row;
         }
-        return false;
+        return null;
+    }
+    private boolean has(String timestamp, int value) throws Exception {
+        JSONObject row = observation(timestamp);
+        return row != null && row.getDouble("value") == value;
+    }
+    private void correct(String timestamp, int value) throws Exception {
+        JSONObject original = observation(timestamp);
+        assertNotNull(original);
+        JSONObject revised = new JSONObject(original.toString()).put("value", value);
+        JSONObject result = store.call("save", new JSONObject().put("record", revised)
+                .put("original", original).toString());
+        assertTrue(result.optString("error"), result.getBoolean("ok"));
     }
     private void save(String timestamp, int value) throws Exception {
         JSONObject row = new JSONObject().put("id",13).put("timestamp",timestamp).put("value",value);
@@ -77,12 +90,11 @@ public class PeerInteropTest {
         PeerSession.initializePython(context);
         session = PeerSession.get(context);
         store = new DocumentStore(context);
-        for (String name : new String[]{"proof","joined","offline","gym","desktop-verified","background-ready",
-                "background-desktop-verified","verified"})
+        for (String name : new String[]{"proof","joined","offline","gym","desktop-verified","phone-hidden",
+                "desktop-ready","reopened-verified","verified"})
             Files.deleteIfExists(marker(name).toPath());
 
-        session.foreground(true);
-        try {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             JSONObject enabled = (JSONObject) act("enable", new JSONObject());
             assertTrue("CI must grant ACCESS_LOCAL_NETWORK", enabled.getBoolean("allowed"));
             String phone = enabled.getString("peer_id");
@@ -117,6 +129,7 @@ public class PeerInteropTest {
             mark("joined", "yes");
             until("Desktop listener should stop before logging the gym result", () -> marker("offline").isFile());
 
+            correct(BASELINE, 8);
             save(GYM, 12);
             assertTrue(has(GYM, 12));
             mark("gym", "yes");
@@ -128,35 +141,39 @@ public class PeerInteropTest {
                     () -> marker("desktop-verified").isFile());
             assertEquals(3, state().getJSONArray("observations").length());
             assertTrue(has(GYM, 12));
-            assertTrue(has(BASELINE, 3));
-            // Isolate the scheduled periodic job from the foreground sync and the one-shot
-            // created at join. The Linux fixture will force the real job once both edits exist.
+            assertTrue(has(BASELINE, 8));
+            assertEquals("Desktop note", observation(BASELINE).getString("notes"));
+            // Linux has closed its listener. Log normally while only the phone app is open.
+            correct(GYM, 10);
+            save(SECOND_PHONE, 7);
+            assertTrue(has(SECOND_PHONE, 7));
             JobScheduler jobs = context.getSystemService(JobScheduler.class);
-            jobs.cancel(4202);
-            assertNotNull("The periodic Wi-Fi job must be registered", jobs.getPendingJob(4201));
-            session.foreground(false);
+            assertTrue("Logging must not schedule sync work", jobs.getAllPendingJobs().isEmpty());
+            activity.moveToState(Lifecycle.State.CREATED);
             JSONObject stopped = (JSONObject) act("status", new JSONObject());
             assertTrue(stopped.getBoolean("enabled"));
-            assertFalse("Foreground node must be closed before these edits", stopped.getBoolean("running"));
-            save(BACKGROUND_PHONE, 7);
-            assertTrue(has(BACKGROUND_PHONE, 7));
-            assertFalse(has(BACKGROUND_HOME, 9));
-            mark("background-ready", "yes");
-            until("Android's background job should receive the new desktop result", () -> has(BACKGROUND_HOME, 9));
-            until("Linux must persist the new phone result",
-                    () -> marker("background-desktop-verified").isFile());
+            assertFalse("Leaving the app stops its listener", stopped.getBoolean("running"));
+            mark("phone-hidden", Long.toString(System.currentTimeMillis()));
+            until("Desktop must finish its edits while the phone app is closed",
+                    () -> marker("desktop-ready").isFile());
+            assertFalse(has(SECOND_HOME, 9));
+            assertTrue(has(GYM, 10));
+            assertTrue(jobs.getAllPendingJobs().isEmpty());
+
+            activity.moveToState(Lifecycle.State.RESUMED);
+            until("Reopening the app should receive the desktop changes", () -> has(SECOND_HOME, 9));
+            until("Desktop must receive the pending phone result", () -> marker("reopened-verified").isFile());
             assertEquals(5, state().getJSONArray("observations").length());
-            assertTrue(has(BASELINE, 3));
-            assertTrue(has(GYM, 12));
+            assertTrue(has(BASELINE, 8));
+            assertEquals("Desktop note", observation(BASELINE).getString("notes"));
+            assertTrue("The later desktop correction should win after reopening", has(GYM, 14));
             assertTrue(has(HOME, 6));
-            assertTrue(has(BACKGROUND_PHONE, 7));
-            assertTrue(has(BACKGROUND_HOME, 9));
-            assertFalse("The job must release its listener",
-                    ((JSONObject) act("status", new JSONObject())).getBoolean("running"));
+            assertTrue(has(SECOND_PHONE, 7));
+            assertTrue(has(SECOND_HOME, 9));
             mark("verified", "yes");
         } finally {
             try { act("disable", new JSONObject()); }
-            finally { session.foreground(false); store.demo(); }
+            finally { store.demo(); }
         }
     }
 }

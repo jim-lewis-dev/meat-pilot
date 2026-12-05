@@ -130,7 +130,15 @@ public final class MainActivity extends Activity {
         peers.foreground(false);
         super.onStop();
     }
-    @Override public void onResume() { super.onResume(); if (ready) refresh(); }
+    @Override public void onPause() {
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+    @Override public void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+        if (ready) refresh();
+    }
     private String message(Exception e) { return e.getMessage()==null ? e.getClass().getSimpleName() : e.getMessage(); }
     private void refresh() {
         if (ready && web != null) web.evaluateJavascript("window.meatPilotRefresh && window.meatPilotRefresh()", null);
@@ -143,10 +151,7 @@ public final class MainActivity extends Activity {
     final class Bridge {
         @JavascriptInterface public String call(String method, String payload) {
             try {
-                JSONObject result = store.call(method, payload);
-                if (result.optBoolean("ok") && peers.enabled() && ("save".equals(method) || "delete".equals(method)
-                        || "import_model".equals(method) || "add_tests".equals(method))) SyncJob.schedule(MainActivity.this, true);
-                return result.toString();
+                return store.call(method, payload).toString();
             }
             catch (Exception e) { return "{\"ok\":false,\"error\":"+JSONObject.quote(message(e))+"}"; }
         }

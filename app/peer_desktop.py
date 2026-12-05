@@ -1,5 +1,4 @@
 """Desktop controls for opening, pairing and sharing local workbooks."""
-import json
 import os
 import queue
 import time
@@ -12,16 +11,6 @@ from tkinter import messagebox, simpledialog, ttk
 
 def _time(value):
     return datetime.fromisoformat(value).astimezone().strftime("%b %d, %H:%M") if value else "Waiting for first connection"
-
-
-def _result(value):
-    if value is None:
-        return "Deleted"
-    if isinstance(value, dict) and "timestamp" in value:
-        return " · ".join(f"{k.replace('_',' ')} {v}" for k,v in value.items() if k not in ("id","timestamp") and v not in ("", None))
-    if isinstance(value, dict):
-        return json.dumps(value,ensure_ascii=False,sort_keys=True)
-    return str(value)
 
 
 class DesktopSync:
@@ -127,8 +116,9 @@ class DesktopSync:
         ttk.Label(top, textvariable=self.detail, wraplength=680).pack(anchor="w", pady=5)
         self.tabs = ttk.Notebook(window)
         self.tabs.pack(fill="both", expand=True, padx=16)
-        self.files, self.devices, self.conf = [ttk.Frame(self.tabs, padding=12) for _ in range(3)]
-        for page, caption in ((self.files,"Workbooks"),(self.devices,"Pair devices"),(self.conf,"Conflicts")):
+        self.files = ttk.Frame(self.tabs, padding=12)
+        self.devices = ttk.Frame(self.tabs, padding=12)
+        for page, caption in ((self.files, "Workbooks"), (self.devices, "Pair devices")):
             self.tabs.add(page, text=caption)
         buttons = ttk.Frame(self.files)
         buttons.pack(fill="x")
@@ -159,11 +149,6 @@ class DesktopSync:
         self.cancel.pack(side="left",padx=4)
         self.paired = self._list(self.devices,"Paired devices",3)
         ttk.Button(self.devices,text="Forget selected device",command=self.forget).pack(anchor="w")
-        self.disputes = self._list(self.conf,"Choose a result to keep",4)
-        self.disputes.bind("<<TreeviewSelect>>",lambda *_:self._choices())
-        self.choices = self._list(self.conf,"Versions of the selected result",4)
-        self.choices.bind("<Double-1>", lambda *_:self.view_choice())
-        ttk.Button(self.conf,text="Keep selected version",command=self.resolve).pack(anchor="w")
         ttk.Label(window,textvariable=self.note,wraplength=680).pack(anchor="w",padx=18,pady=8)
         self.tabs.bind("<<NotebookTabChanged>>",self._tab)
         self._near({})
@@ -203,10 +188,15 @@ class DesktopSync:
         if cur and cur["path"] != str(self.app.repo.path):
             cur = None
         if cur:
-            count = len(cur["conflicts"])
             pending = cur.get("pending")
-            short = f"{count} conflict(s)" if count else ("Awaiting peer" if pending is None else (f"{pending} waiting" if pending else "Shared"))
-            detail = f"Last synced: {_time(cur['last_sync'])}  ·  " + ("Waiting for a device to join" if pending is None else f"{pending} changes waiting")
+            if pending is None:
+                short, queue_status = "Awaiting peer", "Waiting for a device to join"
+            elif pending:
+                short = f"{pending} waiting"
+                queue_status = f"{pending} pending change" + ("s" if pending != 1 else "")
+            else:
+                short, queue_status = "Shared", "No pending changes"
+            detail = f"Last sync · {_time(cur['last_sync'])}  ·  {queue_status}"
         else:
             short, detail = "", "This workbook is local to this device."
         self.shortcut.configure(text="Device sync" + (" · "+short if short else ""))
@@ -219,10 +209,6 @@ class DesktopSync:
         self._fill(self.local,((b["id"], b["name"]) for b in self.status.get("workbooks",[])))
         self._fill(self.paired,((p["peer_id"],p["name"]+"  "+str(p.get("address") or "")) for p in self.status.get("peers",[])))
         self.net.set(f"{self.status.get('name') or 'This computer'}  ·  " + ", ".join(self.status.get("addresses",[])))
-        self.conflicts = {c["id"]:c for c in (cur or {}).get("conflicts",[])}
-        self._fill(self.disputes,((k,c["label"]) for k,c in self.conflicts.items()))
-        self.tabs.tab(self.conf,text=f"Conflicts ({len(self.conflicts)})" if self.conflicts else "Conflicts")
-        self._choices()
         errors = list((self.status.get("peer_errors") or {}).values())
         if self.status.get("error"):
             errors.insert(0, self.status["error"])
@@ -309,25 +295,3 @@ class DesktopSync:
                 if self.window and self.offers.exists(key):
                     self.offers.delete(key)
             self.run("join", {"peer_id":item["peer_id"],"id":item["id"]}, opened)
-
-    def _choices(self):
-        selection=self.disputes.selection()
-        item=self.conflicts.get(selection[0]) if selection else None
-        self._fill(self.choices,((c["id"],_result(c["value"])+"  ·  "+("This device" if c.get("local") else str(c["device"])[:12])) for c in (item or {}).get("candidates",[])))
-
-    def view_choice(self):
-        key,choice = self._selection(self.disputes),self._selection(self.choices)
-        if not key or not choice:
-            return
-        candidate = next(c for c in self.conflicts[key]["candidates"] if c["id"] == choice)
-        win = tk.Toplevel(self.window)
-        win.title(self.conflicts[key]["label"])
-        detail = tk.Text(win, wrap="word", width=76, height=24)
-        detail.pack(fill="both", expand=True)
-        detail.insert("1.0", json.dumps(candidate["value"], ensure_ascii=False, indent=2))
-        detail.configure(state="disabled")
-
-    def resolve(self):
-        cur, key, choice = self.status.get("current"), self._selection(self.disputes), self._selection(self.choices)
-        if cur and key and choice:
-            self.run("resolve",{"id":cur["id"],"conflict_id":key,"choice":choice},lambda _:self.refresh("Resolution saved."))
