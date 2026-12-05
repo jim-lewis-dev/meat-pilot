@@ -1,6 +1,6 @@
 # Meat Pilot for Android
 
-Install the APK from the repository's [GitHub Releases](https://github.com/jim-lewis-dev/meat-pilot/releases). Select the Android preview, download **meat-pilot-android-preview.apk**, and open it on your phone. If Android asks, allow installation from the browser or file manager you used. The preview supports 64-bit ARM and x86 Android 8.0 or newer.
+Install the APK from the repository's [GitHub Releases](https://github.com/jim-lewis-dev/meat-pilot/releases). Select the Android preview, download **meat-pilot-android-preview.apk**, and open it on your phone. If Android asks, allow installation from the browser or file manager you used. The preview supports Android 17 (API 37) on 64-bit ARM and x86 devices.
 
 <img src="../docs/screenshots/android-scorecard.png" width="280" alt="Meat Pilot scorecard on a phone"> <img src="../docs/screenshots/android-test-log.png" width="280" alt="Test log with Latest Result and Latest Score columns">
 
@@ -23,7 +23,7 @@ The preview APK uses a debug signature. Before uninstalling or changing preview 
 
 ## Build and test
 
-From the repository root with JDK 17, Gradle 8.10.2, Android SDK 35 and Python 3.11 installed:
+From the repository root with JDK 17, Gradle 9.3.1, Android SDK 37 and Python 3.13 installed:
 
 ```sh
 gradle -p android assembleDebug
@@ -31,4 +31,4 @@ adb install -r android/build/outputs/apk/debug/*.apk
 gradle -p android connectedDebugAndroidTest
 ```
 
-The device tests exercise the six screens, both Test log headings and a round trip through Android's document provider. The Android preview GitHub Actions workflow builds the APK, runs the tests on an Android 14 emulator, verifies the APK signature and can publish a prerelease. The downloadable release includes a SHA-256 checksum.
+The device tests exercise the six screens, both Test log headings and a round trip through Android's document provider. The Android preview GitHub Actions workflow builds the APK, runs the tests on an Android 17 emulator, verifies the APK signature and can publish a prerelease. The downloadable release includes a SHA-256 checksum.
