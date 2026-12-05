@@ -169,6 +169,8 @@ class FitnessApp:
         self.through_stamp=textvar()
         self.poll_job=None
         self._layout()
+        from peer_desktop import DesktopSync
+        self.device_sync = DesktopSync(self, self.sync_button)
         self._overview()
         self._log()
         self._analytics()
@@ -231,6 +233,7 @@ class FitnessApp:
                          ("Open this workbook in Calc",self.open_calc),("Reload workbook",self.reload_file),
                          ("Migrate previous log...",self.migrate)):
             menu.add_command(label=name,command=cmd)
+        menu.add_command(label="Device sync...",command=lambda:self.device_sync.open())
         menu.add_separator()
         menu.add_command(label="Full screen   F11",command=self.toggle_fullscreen)
         menu.add_command(label="Quit",command=self.close);file_button["menu"]=menu
@@ -239,6 +242,8 @@ class FitnessApp:
         self.picker=combo(ctx,self.version_name,width=26,change=self.choose_version);self.picker.pack(side="left")
         self.book_name=label(ctx,size=9,color=MUTED,bg=PAPER);self.book_name.pack(side="left",padx=12)
         action(ctx,"Latest",self.latest).pack(side="right")
+        self.sync_button=ttk.Button(ctx,text="Device sync")
+        self.sync_button.pack(side="left",padx=4)
         self.cutbox=ttk.Entry(ctx,textvariable=self.limit_stamp,width=21)
         self.cutbox.pack(side="right",padx=6)
         self.cutbox.bind("<Return>",lambda _: self.apply_cutoff())
@@ -399,6 +404,7 @@ class FitnessApp:
         if not self.commit() and not messagebox.askyesno("Unsaved result","Discard the unsaved edit and close?",parent=self.root,default="no"):
             return
         if self.poll_job:self.root.after_cancel(self.poll_job)
+        self.device_sync.close()
         self.root.destroy()
 
     def commit(self):

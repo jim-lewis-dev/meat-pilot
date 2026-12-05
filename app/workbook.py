@@ -366,3 +366,130 @@ class Workbook:
 
     def import_model(self, version, catalog_additions=None):
         self._structure(catalog_additions, version)
+
+    def sync_records(self):
+        """Return the editable, logical workbook contents, independent of Calc row order."""
+        if len(self._log) != len(self._records):
+            raise ValueError("Finish or clear the partially filled Log row before synchronizing.")
+        records = {f"test:{m['id']}": m for m in self.catalog}
+        records.update({f"model:{v['id']}": v for v in self.models})
+        records.update({f"log:{r['id']}:{r['timestamp']}": r for r in self.observations})
+        records["setting:model"] = self.selected_model
+        if self.cutoff is not None:
+            records["setting:cutoff"] = self.cutoff
+        return records
+
+    @staticmethod
+    def validate_sync_records(records):
+        catalog = [v for k, v in records.items() if k.startswith("test:")]
+        versions = [v for k, v in records.items() if k.startswith("model:")]
+        model.validate_catalog(catalog)
+        for version in versions:
+            model.validate_version(catalog, version)
+        if records.get("setting:model") not in {v["id"] for v in versions}:
+            raise ValueError("The selected scoring model is missing.")
+        for key, value in records.items():
+            if key.startswith("test:"):
+                if key != f"test:{value['id']}" or set(value) != set(ods.CATALOG_KEYS):
+                    raise ValueError("Invalid synchronized catalog key or fields.")
+            elif key.startswith("model:"):
+                if key != f"model:{value['id']}":
+                    raise ValueError("Invalid synchronized model key.")
+            elif key.startswith("log:"):
+                record = model.normalize_observation(catalog, value)
+                if key != f"log:{record['id']}:{record['timestamp']}" or record != value:
+                    raise ValueError("Invalid synchronized Log row.")
+            elif key == "setting:cutoff":
+                if model.normalize_timestamp(value) != value:
+                    raise ValueError("Invalid synchronized cutoff.")
+            elif key != "setting:model":
+                raise ValueError("Unknown synchronized workbook record.")
+
+    def apply_sync_records(self, expected, target):
+        """Publish one validated logical change set with an optimistic workbook check."""
+        self.validate_sync_records(target)
+        changed = {k for k in expected.keys() | target.keys() if expected.get(k) != target.get(k)}
+        if not changed:
+            return
+        structural = any(k.startswith(("test:", "model:")) for k in changed)
+        with _write_lock(self.path):
+            if structural:
+                live_calc.live_save(self.path)
+            self.reload()
+            if self.sync_records() != expected:
+                raise RuntimeError("The workbook changed during sync. Retry to include the edit.")
+            next_row = max(self._log, default=FIRST-1) + 1
+            edits = []
+            for key in sorted(changed):
+                value = target.get(key)
+                if key.startswith("log:"):
+                    previous = expected.get(key)
+                    if previous:
+                        r = self._keys[_key(previous)]
+                    else:
+                        r = next_row
+                        next_row += 1
+                    if r > ods.MAX_ROWS:
+                        raise ValueError("The Log sheet has reached Calc's maximum row count.")
+                    edits.extend(self._row_changes(r, value or {}))
+                elif key.startswith("setting:"):
+                    edits.append(("Scorecard", 5 if key == "setting:model" else 6, 2, value))
+            if not structural:
+                self._values(edits)
+                return
+
+            # Rebuild only the calculated sheets affected by a definition change.
+            # Keep all other worksheets, drawings, styles and embedded charts in place.
+            initial = self._stamp
+            doc = ods.load_dom(self.path)
+            tabs = ods.tables(doc)
+            catalog = [v for k, v in target.items() if k.startswith("test:")]
+            test_rows = ods.sheet_rows(tabs["Catalog"], FIRST, len(ods.CATALOG_KEYS))
+            tests = {f"test:{int(row[0])}": r for r, row in test_rows.items()}
+            next_test = self._catalog_end + 1
+            for key in sorted(k for k in changed if k.startswith("test:")):
+                r = tests.get(key, next_test)
+                if key not in tests:
+                    next_test += 1
+                if key in target:
+                    ods.write_catalog(doc, [target[key]], r)
+                else:
+                    for c in range(1, len(ods.CATALOG_KEYS) + 1):
+                        ods.put(tabs["Catalog"], r, c, None)
+
+            rows = ods.sheet_rows(tabs["Models"], FIRST, 100)
+            models = {f"model:{row[0]}": (r, row) for r, row in rows.items()}
+            next_model = self._models_end + 1
+            new_sheet = 1
+            changed_ids = {int(k.split(":", 1)[1]) for k in changed if k.startswith("test:")}
+            affected = {k for k in changed if k.startswith("model:")}
+            for key, version in target.items():
+                if key.startswith("model:") and any(changed_ids.intersection(e["ids"]) for e in version["events"]):
+                    affected.add(key)
+            for key in sorted(affected):
+                if key in models:
+                    r, row = models[key]
+                    name = row[2]
+                    if name not in tabs or name in (*SHEETS, "VersionLayout"):
+                        raise ValueError("Invalid score worksheet reference in Models.")
+                    tabs[name].parentNode.removeChild(tabs[name])
+                    for c in range(1, len(row) + 1):
+                        ods.put(tabs["Models"], r, c, None)
+                else:
+                    while f"Scores{new_sheet}" in tabs:
+                        new_sheet += 1
+                    name = f"Scores{new_sheet}"
+                    new_sheet += 1
+                    r = next_model
+                    next_model += 1
+                if key in target:
+                    ods.write_model(doc, target[key], catalog, r, name)
+            for tab, r, c, value in edits:
+                if value and ((tab == "Log" and c == 1) or (tab == "Scorecard" and r == 6 and c == 2)):
+                    value = datetime.fromisoformat(value)
+                ods.put(tabs[tab], r, c, value)
+                if tab == "Log" and c == 1:
+                    for j, formula in enumerate(ods.log_formulas(r), 7):
+                        ods.put(tabs[tab], r, j, formula, formula=True)
+            self._publish(doc, initial, structural=True)
+            self.reload()
