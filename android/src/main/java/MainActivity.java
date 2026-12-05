@@ -1,0 +1,199 @@
+package dev.jimlewis.meatpilot;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import androidx.webkit.WebViewAssetLoader;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+import org.json.JSONObject;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class MainActivity extends Activity {
+    private static final String START_PAGE = "https://appassets.androidplatform.net/assets/index.html";
+    private static final int OPEN=1, NEW=2, COPY=3, IMPORT=4, EXPORT=5, LEGACY=6, MIGRATED=7, EDIT_COPY=8;
+    private static final int READ=Intent.FLAG_GRANT_READ_URI_PERMISSION, WRITE=Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    private final ExecutorService files = Executors.newSingleThreadExecutor();
+    private volatile DocumentStore store;
+    private WebView web;
+    private boolean ready;
+    private String exportId="";
+    private Uri migrateSource;
+
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        if (saved != null) {
+            exportId = saved.getString("export", "");
+            String source = saved.getString("legacy");
+            if (source != null) migrateSource = Uri.parse(source);
+        }
+        TextView splash = new TextView(this);
+        splash.setText("Opening Meat Pilot…");
+        splash.setGravity(android.view.Gravity.CENTER);
+        setContentView(splash);
+        files.execute(() -> {
+            try {
+                if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
+                store = new DocumentStore(getApplicationContext());
+                runOnUiThread(() -> { if (!isDestroyed()) showWeb(); });
+            } catch (Exception e) {
+                runOnUiThread(() -> splash.setText("Could not open Meat Pilot.\n" + message(e)));
+            }
+        });
+    }
+
+    @Override public void onSaveInstanceState(Bundle out) {
+        out.putString("export", exportId);
+        if (migrateSource != null) out.putString("legacy", migrateSource.toString());
+        super.onSaveInstanceState(out);
+    }
+    private void showWeb() {
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(247,247,240));
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setBlockNetworkLoads(true);
+        web.getSettings().setTextZoom(100);
+        WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return assets.shouldInterceptRequest(req.getUrl());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) { return true; }
+            @Override public void onPageFinished(WebView view, String url) {
+                ready = START_PAGE.equals(url);
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "MeatPilot");
+        setContentView(web);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            web.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets i = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom); return insets;
+            });
+        }
+        web.loadUrl(START_PAGE);
+    }
+    @Override public void onResume() { super.onResume(); if (ready) refresh(); }
+    private String message(Exception e) { return e.getMessage()==null ? e.getClass().getSimpleName() : e.getMessage(); }
+    private void refresh() {
+        if (ready && web != null) web.evaluateJavascript("window.meatPilotRefresh && window.meatPilotRefresh()", null);
+    }
+    private void notice(String message) {
+        if (isDestroyed()) return;
+        if (ready) web.evaluateJavascript("window.meatPilotNotice && window.meatPilotNotice("+JSONObject.quote(message)+",true)", null);
+        else Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+    final class Bridge {
+        @JavascriptInterface public String call(String method, String payload) {
+            try { return store.call(method, payload).toString(); }
+            catch (Exception e) { return "{\"ok\":false,\"error\":"+JSONObject.quote(message(e))+"}"; }
+        }
+        @JavascriptInterface public void pick(String action) { runOnUiThread(() -> pickFile(action)); }
+    }
+
+    private void pickFile(String action) {
+        try {
+            if (action.startsWith("modelExport:") || action.equals("modelExport")) {
+                exportId = action.length() > 12 ? action.substring(12) : "";
+                createDocument(EXPORT, "application/json", "meat-pilot-model.json"); return;
+            }
+            switch (action) {
+                case "new": createDocument(NEW,DocumentStore.ODS,"fitness-log.ods"); break;
+                case "copy": createDocument(COPY,DocumentStore.ODS,"fitness-copy.ods"); break;
+                case "open": openDocument(OPEN,"*/*"); break;
+                case "modelImport": openDocument(IMPORT,"*/*"); break;
+                case "migrate": openDocument(LEGACY,"*/*"); break;
+                case "demo": change(() -> store.demo()); break;
+                case "reload": refresh(); break;
+                case "calc":
+                    if (store.uri() == null) createDocument(EDIT_COPY,DocumentStore.ODS,store.name());
+                    else openEditor(store.uri());
+                    break;
+                default: notice("Unknown file action.");
+            }
+        } catch (ActivityNotFoundException e) { notice("No document picker is available on this device."); }
+    }
+    private void createDocument(int code, String type, String suggested) {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE);
+        intent.putExtra(Intent.EXTRA_TITLE, suggested);
+        intent.addFlags(READ | WRITE | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent,code);
+    }
+    private void openDocument(int code, String type) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE);
+        intent.addFlags(READ | WRITE | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent,code);
+    }
+    private void openEditor(Uri uri) {
+        Intent edit = new Intent(Intent.ACTION_EDIT).setDataAndType(uri, DocumentStore.ODS).addFlags(READ | WRITE);
+        try { startActivity(edit); }
+        catch (ActivityNotFoundException e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,DocumentStore.ODS).addFlags(READ)); }
+            catch (ActivityNotFoundException missing) { notice("Install an ODS-compatible spreadsheet app to open this workbook externally."); }
+        }
+    }
+
+    interface Operation { void run() throws Exception; }
+    private void change(Operation op) {
+        files.execute(() -> {
+            try { op.run(); runOnUiThread(() -> { if (!isDestroyed()) refresh(); }); }
+            catch (Exception e) { runOnUiThread(() -> notice(message(e))); }
+        });
+    }
+    @Override public void onActivityResult(int code,int result,Intent intent) {
+        super.onActivityResult(code,result,intent);
+        if (result != RESULT_OK || intent == null || intent.getData()==null) return;
+        Uri uri = intent.getData();
+        if (!"content".equals(uri.getScheme())) { notice("Choose a file through Android's document picker."); return; }
+        int flags = intent.getFlags() & (READ|WRITE);
+        try { getContentResolver().takePersistableUriPermission(uri,flags); }
+        catch (SecurityException ignored) { /* Some providers grant access for this session only. */ }
+        switch(code) {
+            case OPEN: change(() -> store.openFromPicker(uri,(flags & WRITE) != 0)); break;
+            case NEW: change(() -> store.create(uri,true)); break;
+            case COPY: change(() -> store.create(uri,false)); break;
+            case EDIT_COPY: change(() -> { store.create(uri,false); runOnUiThread(() -> openEditor(uri)); }); break;
+            case IMPORT: change(() -> store.importModel(uri)); break;
+            case EXPORT: String id=exportId; change(() -> store.exportModel(uri,id)); break;
+            case LEGACY:
+                migrateSource = uri;
+                createDocument(MIGRATED,DocumentStore.ODS,"migrated-fitness.ods"); break;
+            case MIGRATED:
+                Uri original=migrateSource; migrateSource=null;
+                if (original != null) change(() -> store.migrate(original,uri));
+                else notice("Select the earlier workbook again.");
+                break;
+            default: break;
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (!ready) { super.onBackPressed(); return; }
+        web.evaluateJavascript("Boolean(window.meatPilotBack && window.meatPilotBack())", handled -> {
+            if (!"true".equals(handled)) finish();
+        });
+    }
+    @Override public void onDestroy() {
+        ready=false;
+        if (web != null) { web.removeJavascriptInterface("MeatPilot"); web.destroy(); }
+        files.shutdown();
+        super.onDestroy();
+    }
+}
