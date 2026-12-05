@@ -33,9 +33,10 @@
   }
   function schedule() {
     clearTimeout(timer);
-    if (!panel || busy) return;
+    if (!panel || busy || document.hidden) return;
     timer = setTimeout(() => run(pairing?.open ? "pair_poll" : "status", {}, true), pairing?.open ? 1200 : 6000);
   }
+  document.addEventListener("visibilitychange", schedule);
   const notices = {share:"Workbook shared with your paired devices.", join:"Opened the shared workbook on this phone.",
     open:"Opened the phone workbook.",open_copy:"Opened the phone workbook.",forget:"Device forgotten.",unshare:"Sharing stopped. This phone still has its workbook.",
     disable:"Device sync is off."};

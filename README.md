@@ -16,7 +16,7 @@ On your desktop, close Meat Pilot, run `git pull --ff-only` and `python3 install
 2. Select the other device on one screen. Compare the number on both screens and approve the request on the receiving device.
 3. On the desktop **Workbooks** tab, choose **Share this workbook** if your workbook is local. A previously shared workbook is already available. On the phone, tap **Find shared workbooks** and then **Join workbook**. Your recorded results and scoring models are ready for use offline.
 
-At the gym, log normally. Leave the desktop app running at home. When the phone and desktop can reach each other, the open phone app reconnects automatically. Android also schedules background Wi-Fi checks. **Device sync** shows the last exchange and how many local changes are waiting.
+At the gym, log your results on the phone as usual. At home, open Meat Pilot on both devices on the same network. The phone exchanges edits automatically while the app is visible and stops its sync listener when you leave it. **Device sync** shows the last exchange and how many local changes are waiting.
 
 **The latest edit wins for each field.** Suppose you correct yesterday’s pull-up count on the phone and add a note to that same entry in Calc. Both changes appear on both devices. If you also correct the count in Calc, the later correction wins automatically. A deletion follows the same rule. Your **Date/Time** column still records when you did the exercise. Meat Pilot tracks edit times separately. Save direct Calc edits before closing it. If Meat Pilot was closed, it uses the workbook’s last save time for the changes it finds. Keep automatic date and time enabled on your devices so their offline edits can be ordered accurately.
 
