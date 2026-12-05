@@ -6,6 +6,7 @@ on:
     paths:
       - 'android/**'
       - 'app/**'
+      - 'tests/peer_fixture.py'
       - '.github/workflows/android-preview.yml'
 
 permissions:
@@ -72,12 +73,28 @@ jobs:
           done
           adb install -r -t android/build/outputs/apk/debug/*.apk
           adb install -r -t android/build/outputs/apk/androidTest/debug/*.apk
-          adb shell am instrument -w dev.jimlewis.meatpilot.preview.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
-          if ! grep -Eq 'OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/instrumentation.txt"; then
-            adb logcat -d -t 1000
+          apk_package=dev.jimlewis.meatpilot
+          adb shell pm grant "$apk_package" android.permission.ACCESS_LOCAL_NETWORK
+          adb forward tcp:47631 tcp:47631
+          fixture_dir="$(mktemp -d)"
+          timeout 390 python -u tests/peer_fixture.py "$fixture_dir" > "$fixture_dir/fixture.log" 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true; adb emu kill >/dev/null 2>&1 || true' EXIT
+          for i in {1..45}; do
+            [[ -f "$fixture_dir/ready" ]] && break
+            if ! kill -0 "$fixture_pid" 2>/dev/null; then cat "$fixture_dir/fixture.log"; exit 1; fi
+            sleep 1
+          done
+          test -f "$fixture_dir/ready" || { cat "$fixture_dir/fixture.log"; exit 1; }
+          adb shell am instrument -w -e peerFixture 10.0.2.2:47641 "$apk_package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/instrumentation.txt"
+          if ! grep -Fq 'OK (4 tests)' "$RUNNER_TEMP/instrumentation.txt"; then
+            cat "$fixture_dir/fixture.log"
+            adb logcat -d -t 1200
             exit 1
           fi
-          adb pull /sdcard/Android/data/dev.jimlewis.meatpilot.preview/files/android-test-log.png preview/android-test-log.png || true
+          wait "$fixture_pid" || { cat "$fixture_dir/fixture.log"; exit 1; }
+          cat "$fixture_dir/fixture.log"
+          adb pull "/sdcard/Android/data/$apk_package/files/android-test-log.png" preview/android-test-log.png || true
       - name: Check and name the installable APK
         run: |
           set -eu
@@ -110,11 +127,11 @@ jobs:
       - name: Publish tested APK
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: android-2.1.${{ github.run_number }}-preview
+          TAG: android-2.2.${{ github.run_number }}-preview
         run: |
           assets=(preview/meat-pilot-android-preview.apk preview/SHA256SUMS.txt)
           if [[ -f preview/android-test-log.png ]]; then assets+=(preview/android-test-log.png); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Meat Pilot for Android 17 - preview ${GITHUB_RUN_NUMBER}" \
-            --notes "Download meat-pilot-android-preview.apk on a 64-bit Android 17 device. Open Workbook > Demo to try the six views. This test build is debug-signed. Workbooks saved through Android's document picker stay available outside the app." \
+            --title "Meat Pilot sharing for Android 17 - preview ${GITHUB_RUN_NUMBER}" \
+            --notes "Download meat-pilot-android-preview.apk on a 64-bit Android 17 device. Update desktop Meat Pilot from this repository. Open File > Device sync on your computer and Workbook > Device sync on Android. Pair once, share the desktop workbook, and join on the phone. Offline changes sync when the devices reconnect. This debug-signed sharing preview installs alongside the older preview." \
             "${assets[@]}"
