@@ -35,21 +35,41 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Exercise the Android app on Android 17
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 37
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
-          disable-animations: true
-          script: |
-            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 37
-            adb shell wm size 1080x2340
-            adb shell wm density 480
-            gradle -p android connectedDebugAndroidTest --stacktrace
-            mkdir -p preview
-            adb pull /sdcard/Android/data/dev.jimlewis.meatpilot.preview/files/android-test-log.png preview/android-test-log.png || true
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='system-images;android-37.2;google_apis_ps16k;x86_64'
+          sdkmanager "emulator" "platform-tools" "$image"
+          printf 'no\n' | avdmanager create avd --force --name meat17 --package "$image" --device pixel_6
+          mkdir -p preview
+          export ANDROID_SERIAL=emulator-5554
+          "$ANDROID_HOME/emulator/emulator" -avd meat17 -port 5554 -no-window -no-audio -no-boot-anim \
+            -gpu lavapipe -no-snapshot -accel on -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+          for i in {1..150}; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 37
+          adb shell getprop ro.build.version.release
+          adb shell getconf PAGE_SIZE
+          adb shell input keyevent 82
+          adb shell wm size 1080x2340
+          adb shell wm density 480
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$setting" 0
+          done
+          adb install -r -t android/build/outputs/apk/debug/*.apk
+          adb install -r -t android/build/outputs/apk/androidTest/debug/*.apk
+          adb shell am instrument -w dev.jimlewis.meatpilot.preview.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          if ! grep -Eq 'OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/instrumentation.txt"; then
+            adb logcat -d -t 1000
+            exit 1
+          fi
+          adb pull /sdcard/Android/data/dev.jimlewis.meatpilot.preview/files/android-test-log.png preview/android-test-log.png || true
       - name: Check and name the installable APK
         run: |
           set -eu
