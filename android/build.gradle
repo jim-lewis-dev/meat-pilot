@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application' version '8.8.2'
+    id 'com.chaquo.python' version '16.1.0'
+}
+
+android {
+    namespace 'dev.jimlewis.meatpilot'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'dev.jimlewis.meatpilot.preview'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '2.1-preview.1'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/meat-assets')
+    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/meat-res')
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = '3.11'
+    }
+    sourceSets.getByName('main') {
+        srcDirs = ['src/main/python', '../app']
+        exclude 'fitness.py', 'fitness-index.png', '**/__pycache__/**', '*.pyc'
+    }
+}
+
+def demoAssets = tasks.register('copyDemoWorkbook', Sync) {
+    from '../examples/demo.ods'
+    into layout.buildDirectory.dir('generated/meat-assets')
+}
+def iconResources = tasks.register('copyLauncherIcon', Sync) {
+    from('../app/fitness-index.png') { rename { 'meat_pilot.png' } }
+    into layout.buildDirectory.dir('generated/meat-res/drawable-nodpi')
+}
+tasks.named('preBuild').configure { dependsOn demoAssets, iconResources }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:core:1.6.1'
+    androidTestImplementation 'androidx.test:rules:1.6.1'
+}
