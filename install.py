@@ -11,7 +11,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parent
-PACKAGES = ("python3-tk", "python3-uno", "libreoffice-calc")
+PACKAGES = ("python3-tk", "python3-uno", "libreoffice-calc", "openssl")
 
 
 def install_dependencies():

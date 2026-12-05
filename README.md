@@ -6,6 +6,18 @@ The default model covers 39 measurements across seven abilities. The screenshots
 
 [![Meat Pilot scorecard with the body score, category breakdown, side-to-side grades and recent results](docs/screenshots/scorecard.png)](docs/screenshots/scorecard.png)
 
+## Use the same training log on Android and Linux
+
+Install the Android 17 sharing preview from [GitHub Releases](https://github.com/jim-lewis-dev/meat-pilot/releases). If you already use the desktop app, close it, run `git pull --ff-only` and `python3 install.py` in your Meat Pilot checkout, then reopen your usual workbook.
+
+1. At home, put both devices on the same network. On desktop open **File → Device sync → Pair devices**. On the phone open **Workbook → Device sync → Turn on device sync**, allow local-network access, then tap **Pair a device**.
+2. Select the other device on one screen. Compare the number on both screens and approve the request on the receiving device.
+3. On the desktop **Workbooks** tab, choose **Share this workbook**. On the phone, tap **Find shared workbooks** and then **Join workbook**. Your recorded results and scoring models are ready for use offline.
+
+At the gym, log normally. The phone and desktop exchange changes automatically when they can reach each other. Leave the desktop app running at home. With the phone app open, it reconnects directly. Android also schedules Wi-Fi background checks and controls when they run. **Device sync** shows when the workbook last synced and how many changes are waiting. Different entries merge automatically. If you independently change the same result, choose which version to keep under **Conflicts**.
+
+The desktop workbook stays in its original location and remains editable in Calc. The devices exchange training records and scoring definitions over an encrypted paired connection. Each installation keeps private device keys and sync history locally. If discovery fails, use **Find by address** with the address shown on the other device. Guest Wi-Fi can isolate devices; home LAN firewalls must allow TCP 47631 and UDP 47632 for automatic discovery. See the [Android guide](android/README.md) for phone copies and exports.
+
 ## Install and run
 
 On an Ubuntu or Debian desktop with Git and Python 3.10 or newer, run these commands as your regular user.
