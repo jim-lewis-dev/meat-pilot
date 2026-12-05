@@ -1,0 +1,63 @@
+.ax-view, .ax-stack { display:grid; align-content:start; gap:12px; min-width:0 }
+.ax-view > *, .ax-stack > * { min-width:0; margin:0 }
+.ax-view h2, .ax-dialog h2 { margin:0; line-height:1.2; font-size:1.15rem }
+.ax-view h3, .ax-dialog h3 { margin:0; font-size:1rem }
+.ax-buttons, .ax-heading-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+.ax-heading-row { justify-content:space-between }
+.ax-heading-row > .field { flex:1 1 auto }
+.ax-view button, .ax-dialog button { min-height:42px; touch-action:manipulation }
+.ax-selected { background:#e0ebda; color:#143e31; border-color:#679378 }
+.ax-muted, .ax-range { color:#4e655c; font-size:.85rem; line-height:1.5 }
+.ax-range { font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.ax-hero { background:#163c32; color:#eff8e8; border-radius:12px; padding:17px 19px; display:grid; gap:3px }
+.ax-hero strong { font-size:2.1rem; font-variant-numeric:tabular-nums; color:#c7f083; letter-spacing:-.04em }
+.ax-hero span:last-child { color:#c6d8cf }
+.ax-baseline small,.ax-impact small,.ax-labels small { display:block; color:#52655e; font-size:.76rem; font-weight:400 }
+.ax-baseline { text-align:right; margin-left:auto }
+.ax-baseline strong { color:#1e543f; font-size:1.35rem; font-variant-numeric:tabular-nums }
+.ax-list,.ax-group,.ax-disclosure { border:1px solid #d4dfd6; background:#fff; border-radius:10px; overflow:hidden }
+.ax-item + .ax-item,.ax-event + .ax-event { border-top:1px solid #e0e6df }
+.ax-summary { padding:12px; display:flex; gap:14px; justify-content:space-between; align-items:center; cursor:pointer; min-height:44px; color:#193a2e }
+.ax-summary::-webkit-details-marker { display:none }
+.ax-summary:focus-visible,.ax-disclosure summary:focus-visible { outline:2px solid #4c7853; outline-offset:-3px }
+.ax-labels { min-width:0; overflow-wrap:anywhere }
+.ax-labels small { margin-top:3px }
+.ax-impact,.ax-points { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
+.ax-up { color:#256343 }
+.ax-down { color:#9b4334 }
+.ax-detail { border-top:1px solid #e0e6df; padding:12px; background:#f8faf5; display:grid; gap:9px; min-width:0 }
+.ax-detail p { margin:0 }
+.ax-item[open] > .ax-summary,.ax-event[open] > .ax-summary { background:#edf3e8 }
+.ax-line { display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:.86rem }
+.ax-line span { color:#4f5d53 }
+.ax-line strong { text-align:right; font-variant-numeric:tabular-nums; font-weight:600 }
+.ax-eyebrow { color:#425a4a; font-weight:700 }
+.ax-field { display:grid; gap:5px; min-width:0; margin:0 }
+.ax-field > span { font-size:.8rem; font-weight:600 }
+.ax-field input,.ax-field select,.ax-field textarea { width:100%; min-width:0; max-width:100%; box-sizing:border-box }
+.ax-field textarea { min-height:80px }
+.ax-disclosure { padding:10px 12px }
+.ax-disclosure > summary { cursor:pointer; padding:4px 0; color:#1d503e; font-weight:600 }
+.ax-disclosure > .ax-stack { padding-top:10px }
+.ax-error { font-size:.85rem; color:#963a30; margin:0 }
+.ax-error:empty { display:none }
+.ax-event { background:white; border:1px solid #dce4d9; border-radius:6px; overflow:hidden }
+.ax-event .ax-detail { background:white }
+.ax-curve { max-width:100%; width:100%; height:auto; display:block }
+.ax-curve text { font-size:9px; font-family:inherit; fill:#52635c }
+.ax-bench { width:100%; border-collapse:collapse; font-size:.85rem }
+.ax-bench :is(td,th) { padding:5px 8px; border-bottom:1px solid #e5ebe1; font-variant-numeric:tabular-nums }
+.ax-bench :is(td,th):first-child { text-align:left }
+.ax-bench :is(td,th):last-child { text-align:right }
+.ax-dialog { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(92vw,500px); max-height:86vh; overflow:auto; border:1px solid #bbcdbd; border-radius:14px; padding:16px; color:#183c2f; background:#fff }
+.ax-dialog[open] { display:grid; align-content:start; gap:12px }
+.ax-dialog::backdrop { background:rgba(13,36,27,.58) }
+.ax-dialog-head { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.ax-dialog .ax-json { min-height:42vh; font-family:monospace; font-size:13px; tab-size:2; overflow:auto }
+.ax-knot-list { display:grid; gap:5px }
+.ax-knot { display:grid; gap:7px; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px; align-items:center }
+.ax-knot input { width:100%; min-width:0; box-sizing:border-box }
+.ax-knot-label { font-size:.78rem; color:#51665a }
+.ax-remove { font-size:1.05rem }
+.ax-checkbox { display:flex; gap:8px; align-items:center }
+.ax-checkbox input { width:21px; height:21px }
