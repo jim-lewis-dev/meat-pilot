@@ -153,6 +153,7 @@
   }
   function closeSheet() {
     if(sheetLayer.hidden)return;
+    if (sheetFocus?.querySelector("#peer-panel")) window.MPPeer?.closed();
     sheetLayer.hidden=true;sheetLayer.replaceChildren();
     document.body.style.overflow="";
     if(sheetTrigger && sheetTrigger.isConnected)sheetTrigger.focus({preventScroll:true});
@@ -170,7 +171,7 @@
   function workbookMenu() {
     if(!commitDraft())return;
     openSheet("Workbook",session.state?el("p",{class:"muted"},session.state.file_name || "Current workbook"):null,
-      el("div",{class:"file-grid"},...[["open","Open workbook"],["new","New workbook"],["copy","Save a copy"],["demo","Open demo"],["migrate","Migrate old log"],["calc","Open in Calc"],["reload","Reload workbook"]].map(([a,t])=>button(t,()=>fileAction(a)))));
+      el("div",{class:"file-grid"},...[["open","Open workbook"],["new","New workbook"],["copy","Save a copy"],["demo","Open demo"],["migrate","Migrate old log"],["calc","Open in Calc"],["reload","Reload workbook"]].map(([a,t])=>button(t,()=>fileAction(a))), button("Device sync",()=>window.MPPeer.open())));
   }
   function settings(){
     if(!session.state || !commitDraft())return;
@@ -500,6 +501,7 @@
     return false;
   }
   const MP={api,pick:fileAction,refresh,go,showTest,root:main,el,fmt,pts,delta,localNow:stamp,toast,
+    openSheet,closeSheet,button,
     get state(){return session.state;},get page(){return session.page;}};
   window.MP=MP;
   window.meatPilotRefresh=refresh;
