@@ -1,4 +1,4 @@
-package dev.jimlewis.meatpilot;
+package dev.jimlewis.trackmeat;
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -58,15 +58,29 @@ public class PreviewTest {
         }
         fail(expr+"; visible text: "+js(a,"document.body.innerText.slice(0,1200)"));
     }
+    private void screenshot(String name) throws IOException {
+        Context context = ApplicationProvider.getApplicationContext();
+        File output = new File(context.getExternalFilesDir(null), name);
+        android.graphics.Bitmap image = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+        assertNotNull("The emulator did not return a screenshot", image);
+        try (FileOutputStream stream = new FileOutputStream(output)) {
+            assertTrue(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream));
+        } finally {
+            image.recycle();
+        }
+    }
     @Test public void allSixScreensAndLatestScore() throws Exception {
         try (ActivityScenario<MainActivity> a=ActivityScenario.launch(MainActivity.class)) {
-            await(a,"window.MP && window.MP.state && window.MP.state.selected_model");
-            js(a,"window.MeatPilot.pick('demo')");
-            await(a,"window.MP.state.observations.length === 226");
+            await(a,"window.TM && window.TM.state && window.TM.state.selected_model");
+            await(a,"document.querySelector('.brand .mark')?.naturalWidth > 0");
+            assertEquals("Track Meat", js(a,"document.querySelector('.brand').innerText.trim()"));
+            js(a,"window.TrackMeat.pick('demo')");
+            await(a,"window.TM.state.observations.length === 226");
             String[] pages={"scorecard","tests","trends","changes","whatif","models"};
             for (String page:pages) {
                 js(a,"document.getElementById('nav-"+page+"').click()");
-                await(a,"window.MP.page === '"+page+"' && document.querySelector('main').innerText.length > 50");
+                await(a,"window.TM.page === '"+page+"' && document.querySelector('main').innerText.length > 50");
+                if (page.equals("scorecard")) screenshot("android-scorecard.png");
             }
             js(a,"document.getElementById('nav-tests').click()");
             await(a,"document.querySelector('.log-header') && document.querySelector('.log-header').innerText.includes('Latest Score')");
@@ -74,14 +88,7 @@ public class PreviewTest {
                     +"const c=[...h.children];return c[1].textContent==='Latest Result' && c[2].textContent==='Latest Score' "
                     +"&& c[1].scrollWidth<=c[1].clientWidth+1 && c[2].scrollWidth<=c[2].clientWidth+1 "
                     +"&& c[2].getBoundingClientRect().right<=innerWidth+1;})()"));
-            android.graphics.Bitmap shot=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
-            if (shot!=null) {
-                Context ctx=ApplicationProvider.getApplicationContext();
-                try(FileOutputStream out=new FileOutputStream(new File(ctx.getExternalFilesDir(null),"android-test-log.png"))) {
-                    shot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
-                }
-                shot.recycle();
-            }
+            screenshot("android-test-log.png");
             js(a,"document.getElementById('workbook-button').click()");
             js(a,"Array.from(document.querySelectorAll('button')).find(b => b.textContent==='Device sync').click()");
             await(a,"document.getElementById('peer-panel') && document.getElementById('peer-panel').innerText.includes('sync')");
@@ -101,11 +108,11 @@ public class PreviewTest {
         Context ctx=ApplicationProvider.getApplicationContext();
         PeerSession.initializePython(ctx);
         ContentValues values=new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"meat-pilot-share-test-"+System.nanoTime()+".ods");
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"track-meat-share-test-"+System.nanoTime()+".ods");
         values.put(MediaStore.MediaColumns.MIME_TYPE,DocumentStore.ODS);
         Uri source=ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
         assertNotNull(source);
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"meat-pilot-export-test-"+System.nanoTime()+".ods");
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"track-meat-export-test-"+System.nanoTime()+".ods");
         Uri exported=ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
         assertNotNull(exported);
         DocumentStore store=new DocumentStore(ctx);
@@ -143,11 +150,11 @@ public class PreviewTest {
         Context ctx=ApplicationProvider.getApplicationContext();
         if(!Python.isStarted())Python.start(new AndroidPlatform(ctx));
         ContentValues values=new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"meat-pilot-device-test-"+System.nanoTime()+".ods");
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"track-meat-device-test-"+System.nanoTime()+".ods");
         values.put(MediaStore.MediaColumns.MIME_TYPE,DocumentStore.ODS);
         Uri u=ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
         assertNotNull(u);
-        File outside=File.createTempFile("mp-external-",".ods",ctx.getCacheDir());
+        File outside=File.createTempFile("track-meat-external-",".ods",ctx.getCacheDir());
         DocumentStore store=new DocumentStore(ctx);
         try {
             store.create(u,true);

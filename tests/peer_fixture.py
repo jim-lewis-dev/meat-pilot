@@ -2,7 +2,7 @@
 
 The phone reaches this loopback listener via the emulator's 10.0.2.2 route.
 adb is used for test coordination and the return route through emulator NAT.
-Workbook contents travel only through the normal Meat Pilot peer service.
+Workbook contents travel only through the normal Track Meat peer service.
 """
 import argparse
 from pathlib import Path
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from peer_service import open_service
 from workbook import Workbook
 
-PACKAGE = "dev.jimlewis.meatpilot.sync"
+PACKAGE = "dev.jimlewis.trackmeat"
 BOOK_NAME = "Interop training.ods"
 BASELINE = "2026-01-01 08:05:10"
 GYM = "2026-01-02 07:21:37"

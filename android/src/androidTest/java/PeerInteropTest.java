@@ -1,4 +1,4 @@
-package dev.jimlewis.meatpilot;
+package dev.jimlewis.trackmeat;
 
 import android.app.job.JobScheduler;
 import android.content.Context;

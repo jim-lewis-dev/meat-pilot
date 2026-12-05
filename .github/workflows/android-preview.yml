@@ -42,17 +42,17 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           image='system-images;android-37.2;google_apis_ps16k;x86_64'
           sdkmanager "emulator" "platform-tools" "$image"
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/meat-pilot-avd"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/track-meat-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          avd="$ANDROID_AVD_HOME/meat17.avd"
-          printf 'no\n' | avdmanager create avd --force --name meat17 --path "$avd" --package "$image" --device pixel_6
+          avd="$ANDROID_AVD_HOME/trackmeat17.avd"
+          printf 'no\n' | avdmanager create avd --force --name trackmeat17 --path "$avd" --package "$image" --device pixel_6
           test -s "$avd/config.ini"
-          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-37.2\n' "$avd" > "$ANDROID_AVD_HOME/meat17.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-37.2\n' "$avd" > "$ANDROID_AVD_HOME/trackmeat17.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds
           df -h "$avd"
           mkdir -p preview
           export ANDROID_SERIAL=emulator-5554
-          "$ANDROID_HOME/emulator/emulator" -avd meat17 -port 5554 -no-window -no-audio -no-boot-anim \
+          "$ANDROID_HOME/emulator/emulator" -avd trackmeat17 -port 5554 -no-window -no-audio -no-boot-anim \
             -gpu lavapipe -no-snapshot -accel on -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
@@ -73,7 +73,7 @@ jobs:
           done
           adb install -r -t android/build/outputs/apk/debug/*.apk
           adb install -r -t android/build/outputs/apk/androidTest/debug/*.apk
-          apk_package=dev.jimlewis.meatpilot.sync
+          apk_package=dev.jimlewis.trackmeat
           adb shell pm grant "$apk_package" android.permission.ACCESS_LOCAL_NETWORK
           adb forward tcp:47631 tcp:47631
           fixture_dir="$(mktemp -d)"
@@ -94,17 +94,19 @@ jobs:
           fi
           wait "$fixture_pid" || { cat "$fixture_dir/fixture.log"; exit 1; }
           cat "$fixture_dir/fixture.log"
-          adb pull "/sdcard/Android/data/$apk_package/files/android-test-log.png" preview/android-test-log.png || true
+          for screenshot in android-scorecard.png android-test-log.png; do
+            adb pull "/sdcard/Android/data/$apk_package/files/$screenshot" "preview/$screenshot"
+          done
       - name: Check and name the installable APK
         run: |
           set -eu
-          cp "$(find android/build/outputs/apk/debug -name '*.apk' -print -quit)" preview/meat-pilot-android-preview.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose preview/meat-pilot-android-preview.apk
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 preview/meat-pilot-android-preview.apk
-          cd preview && sha256sum meat-pilot-android-preview.apk > SHA256SUMS.txt
+          cp "$(find android/build/outputs/apk/debug -name '*.apk' -print -quit)" preview/track-meat-android-preview.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose preview/track-meat-android-preview.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 preview/track-meat-android-preview.apk
+          cd preview && sha256sum track-meat-android-preview.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: meat-pilot-preview
+          name: track-meat-preview
           path: preview/
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -122,16 +124,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: meat-pilot-preview
+          name: track-meat-preview
           path: preview
       - name: Publish tested APK
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: android-2.3.${{ github.run_number }}-preview
+          TAG: android-2.4.${{ github.run_number }}-preview
         run: |
-          assets=(preview/meat-pilot-android-preview.apk preview/SHA256SUMS.txt)
-          if [[ -f preview/android-test-log.png ]]; then assets+=(preview/android-test-log.png); fi
+          assets=(preview/track-meat-android-preview.apk preview/SHA256SUMS.txt preview/android-scorecard.png preview/android-test-log.png)
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Meat Pilot Sync for Android 17 - preview ${GITHUB_RUN_NUMBER}" \
-            --notes "Offline corrections now sync automatically. The latest change to each field wins, and independent changes to the result and notes both survive. If you used 2.2, sync it to your existing desktop first and turn off device sync in the old phone app. Then update desktop Meat Pilot, install the attached APK, open Meat Pilot Sync, pair, and join the same workbook. This build installs alongside the previous app so its files stay available. Sync runs only while Meat Pilot is open on both devices. The Android 17 emulator and Linux tests verify that leaving the app stops sync and reopening it transfers pending changes." \
+            --title "Track Meat for Android 17 - preview ${GITHUB_RUN_NUMBER}" \
+            --notes "Install track-meat-android-preview.apk on a 64-bit Android 17 phone. Open your existing workbook in Track Meat on the desktop, then pair through Device sync on both devices. Share the workbook on the desktop and select Find shared workbooks > Join workbook on the phone. Both apps sync automatically when open on the same local network, with the latest edit winning for each field." \
             "${assets[@]}"

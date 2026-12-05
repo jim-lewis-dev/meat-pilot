@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace 'dev.jimlewis.meatpilot'
+    namespace 'dev.jimlewis.trackmeat'
     compileSdk 37
 
     defaultConfig {
-        applicationId 'dev.jimlewis.meatpilot.sync'
+        applicationId 'dev.jimlewis.trackmeat'
         minSdk 37
         targetSdk 37
-        versionCode 4
-        versionName '2.3-preview.1'
+        versionCode 5
+        versionName '2.4-preview.1'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -31,7 +31,7 @@ chaquopy {
     }
     sourceSets.getByName('main') {
         srcDirs = ['src/main/python', '../app']
-        exclude 'fitness.py', 'fitness-index.png', '**/__pycache__/**', '*.pyc'
+        exclude 'fitness.py', 'track-meat.png', 'track-meat.svg', '**/__pycache__/**', '*.pyc'
     }
 }
 
@@ -40,7 +40,7 @@ def demoAssets = tasks.register('copyDemoWorkbook', Sync) {
     into layout.buildDirectory.dir('generated/meat-assets')
 }
 def iconResources = tasks.register('copyLauncherIcon', Sync) {
-    from('../app/fitness-index.png') { rename { 'meat_pilot.png' } }
+    from('../app/track-meat.png') { rename { 'track_meat.png' } }
     into layout.buildDirectory.dir('generated/meat-res/drawable-nodpi')
 }
 tasks.named('preBuild').configure { dependsOn demoAssets, iconResources }

@@ -99,7 +99,7 @@ class DesktopSync:
             return
         self.active = True
         window = self.window = tk.Toplevel(self.root)
-        window.title("Meat Pilot · Device sync")
+        window.title("Track Meat · Device sync")
         window.geometry("750x600")
         window.minsize(520, 420)
         window.transient(self.root)

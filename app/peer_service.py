@@ -1,4 +1,4 @@
-"""Share local ODS workbooks with explicitly paired Meat Pilot installations."""
+"""Share local ODS workbooks with explicitly paired Track Meat installations."""
 from __future__ import annotations
 
 import json
@@ -37,7 +37,7 @@ def _summary(row):
 
 def _check_format(message):
     if not isinstance(message, dict) or message.get("format") != FORMAT:
-        raise Refused("Update Meat Pilot on both devices to sync timestamped edits.")
+        raise Refused("Update Track Meat on both devices to sync timestamped edits.")
 
 
 class SharingService:
@@ -96,7 +96,7 @@ class SharingService:
     def share(self, path, name=None):
         source = Path(path).expanduser().resolve(strict=True)
         if not source.is_file() or source.suffix.lower() != ".ods":
-            raise ValueError("Choose an existing Meat Pilot ODS workbook.")
+            raise ValueError("Choose an existing Track Meat ODS workbook.")
         name = _label(name or source.name)
         with self.lock, closing(self._db()) as db, db:
             row = db.execute("SELECT * FROM books WHERE path=?", (str(source),)).fetchone()

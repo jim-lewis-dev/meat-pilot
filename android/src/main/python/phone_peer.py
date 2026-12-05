@@ -5,7 +5,7 @@ import peer_service
 
 
 def start(directory, device_name):
-    host = jclass("dev.jimlewis.meatpilot.PeerHost")
+    host = jclass("dev.jimlewis.trackmeat.PeerHost")
     return peer_service.open_service(
         directory, device_name,
         cert_factory=lambda cert, key: host.createIdentity(str(cert), str(key)))

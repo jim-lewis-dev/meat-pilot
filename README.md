@@ -1,51 +1,50 @@
-# Meat Pilot
+# Track Meat
 
-Meat Pilot is a Linux desktop fitness tracker built around one LibreOffice Calc workbook. Record a mile time, a jump height, or a set of pull-ups. See how your result changes your score, which tests account for this month's gains, and what one more rep would be worth.
+Track Meat is a Linux desktop fitness tracker built around one LibreOffice Calc workbook. Record a mile time, a jump height, or a set of pull-ups. See how your result changes your score, which tests account for this month's gains, and what one more rep would be worth.
 
 The default model covers 39 measurements across seven abilities. The screenshots below use the fictional history in the [demo workbook](examples/demo.ods).
 
-[![Meat Pilot scorecard with the body score, category breakdown, side-to-side grades and recent results](docs/screenshots/scorecard.png)](docs/screenshots/scorecard.png)
+[![Track Meat scorecard with the body score, category breakdown, side-to-side grades and recent results](docs/screenshots/scorecard.png)](docs/screenshots/scorecard.png)
 
-## Use the same training log on Android and Linux
+## Install Track Meat on your desktop
 
-**Moving from the 2.2 sharing preview?** Before updating the desktop, open the old **Meat Pilot** phone app and the old desktop app on the same network. Tap **Sync now** and check your latest phone entries on the desktop. In the old phone app choose **Workbook → Device sync → Turn off device sync**. On the desktop **Pair devices** tab, select the old phone under **Paired devices** and choose **Forget selected device**. This clears its sync queue. The new **Meat Pilot Sync** installs alongside the old phone app, which keeps its data.
-
-On your desktop, close Meat Pilot, run `git pull --ff-only` and `python3 install.py` in your checkout, then reopen your usual workbook. On Android 17, install **Meat Pilot Sync** from [GitHub Releases](https://github.com/jim-lewis-dev/meat-pilot/releases).
-
-1. At home, put both devices on the same network. On desktop open **File → Device sync → Pair devices**. On the phone open **Workbook → Device sync → Turn on device sync**, allow local-network access, then tap **Pair a device**.
-2. Select the other device on one screen. Compare the number on both screens and approve the request on the receiving device.
-3. On the desktop **Workbooks** tab, choose **Share this workbook** if your workbook is local. A previously shared workbook is already available. On the phone, tap **Find shared workbooks** and then **Join workbook**. Your recorded results and scoring models are ready for use offline.
-
-At the gym, log your results on the phone as usual. At home, open Meat Pilot on both devices on the same network. The phone exchanges edits automatically while the app is visible and stops its sync listener when you leave it. **Device sync** shows the last exchange and how many local changes are waiting.
-
-**The latest edit wins for each field.** Suppose you correct yesterday’s pull-up count on the phone and add a note to that same entry in Calc. Both changes appear on both devices. If you also correct the count in Calc, the later correction wins automatically. A deletion follows the same rule. Your **Date/Time** column still records when you did the exercise. Meat Pilot tracks edit times separately. Save direct Calc edits before closing it. If Meat Pilot was closed, it uses the workbook’s last save time for the changes it finds. Keep automatic date and time enabled on your devices so their offline edits can be ordered accurately.
-
-The desktop workbook stays in its original location and remains editable in Calc. The devices exchange training records and scoring definitions over an encrypted paired connection. Each installation keeps private device keys and sync history locally. If discovery fails, use **Find by address** with the address shown on the other device. Guest Wi-Fi can isolate devices; home LAN firewalls must allow TCP 47631 and UDP 47632 for automatic discovery. See the [Android guide](android/README.md) for phone copies and exports.
-
-## Install and run
-
-On an Ubuntu or Debian desktop with Git and Python 3.10 or newer, run these commands as your regular user.
+On Ubuntu or Debian with Git and Python 3.10 or newer, run these commands as your regular user.
 
 ```sh
 mkdir -p ~/projects
-git clone https://github.com/jim-lewis-dev/meat-pilot.git ~/projects/meat-pilot
-cd ~/projects/meat-pilot
+git clone https://github.com/jim-lewis-dev/track-meat.git ~/projects/track-meat
+cd ~/projects/track-meat
 python3 install.py
 ```
 
-Launch **Meat Pilot** from the applications menu, or run `~/.local/bin/meat-pilot`. The short command `meat-pilot` also works when `~/.local/bin` is on your PATH. The installer uses the system Python and installs any missing Calc, Tk, and Python UNO packages through APT. The launcher runs the code in your checkout.
+Open **Track Meat** from the applications menu, or run `~/.local/bin/track-meat`. The installer adds the launcher and installs any missing system dependencies. The launcher runs the copy in `~/projects/track-meat`.
 
-To explore the screenshots' data, open your own copy of the demo. These commands go in the same terminal after installation.
+## Bring your first desktop log forward
 
-```sh
-mkdir -p ~/Documents
-cp -n examples/demo.ods ~/Documents/meat-pilot-demo.ods
-~/.local/bin/meat-pilot ~/Documents/meat-pilot-demo.ods
-```
+If you entered results in the original **Fitness Index 1.1** desktop app, those records are in a database. The blank workbook supplied with that version was a template.
+
+1. Close Fitness Index and open **Track Meat → File → Migrate previous log**.
+2. Open the preselected `fitness.sqlite3`. Its usual location is `~/.local/share/fitness-index/fitness.sqlite3`. If you set `XDG_DATA_HOME`, look in its `fitness-index` folder. You can also choose an exported 1.1 ODS or XLSX.
+3. Save the new workbook as `~/Documents/track_meat_training.ods`, or choose another unused filename. Track Meat opens it and reports how many entries it imported. Check a familiar result in **Test log** before sharing it. Your original database stays in place.
+
+If you already used a later desktop version that saved directly into a workbook, choose **File → Open workbook** and select your existing ODS.
+
+## Install on Android and sync the imported log
+
+1. On a 64-bit Android 17 phone, download **track-meat-android-preview.apk** from [Track Meat releases](https://github.com/jim-lewis-dev/track-meat/releases). Open the download and choose **Install**. If Android prompts, allow that browser or file manager to install the APK.
+2. Put the phone and computer on the same Wi-Fi. With your training log open on the desktop, choose **File → Device sync → Pair devices**. On the phone open **Track Meat → Workbook → Device sync → Turn on device sync**, allow local-network access, and tap **Pair a device**.
+3. Select the other device on either screen. Compare the numbers and approve the request on the receiving device.
+4. On the desktop’s **Workbooks** tab, click **Share this workbook**. On the phone tap **Find shared workbooks → Join workbook** next to your desktop log. The joined log opens automatically. Check the same result in **Test log** on the phone.
+
+At the gym, enter results on the phone as usual. They are saved on the phone. When Track Meat is open on both devices on the same local network, changes sync automatically. Leaving the phone app stops its sync listener. Check **Device sync** for the last exchange and the number of waiting changes.
+
+**The latest edit wins for each field.** If you correct a pull-up count on the phone and add a note to that entry in Calc, both changes survive. If you correct the count on both devices, the later correction wins. The workout’s **Date/Time** still records when you did the exercise. Save direct Calc edits before closing it. If Track Meat was closed, it uses the workbook’s last save time for changes it finds. Automatic date and time on both devices helps order edits made while they were apart.
+
+The paired devices connect directly over the local network. If discovery fails, use **Find by address** with the address shown on the other device. Guest Wi-Fi can isolate devices. Automatic discovery uses UDP 47632 and the connection uses TCP 47631. See the [Android guide](android/README.md) for exports and earlier phone previews.
 
 ## Record your first result
 
-1. Choose **File > New workbook** for your own log. A first launch with no workbook argument creates `~/Documents/fitness_index.ods` when there is no previous selection. Later launches reopen the last workbook.
+1. Choose **File > New workbook** for your own log. A first launch with no workbook argument creates `~/Documents/track_meat.ods` when there is no previous selection. Later launches reopen the last workbook.
 2. In **Test log**, choose **Strict pull-ups** and read the protocol beneath the entry form. Enter your result and local **Date/Time**, then choose **Save**. A date alone means midnight. Use **New** for a second attempt and give it a different time.
 3. Open **What if?**, select the same test and try a target. The app shows the changes in pull-up, strength, and whole-body points. Targets stay in this view. After another actual test, **Changes** explains the gain or loss between the two times.
 
@@ -53,7 +52,7 @@ The active filename appears beside the model selector. **As of** reconstructs a 
 
 ## Explore the app
 
-Click an image for a full-size view.
+The images show the [demo workbook](examples/demo.ods). To try its fictional data, copy the file to your Documents folder and choose **File → Open workbook**.
 
 | Trends | Changes |
 | --- | --- |
@@ -103,7 +102,7 @@ To work entirely in Calc, copy the [blank workbook](app/fitness_template.ods) to
 ## Update and develop
 
 ```sh
-cd ~/projects/meat-pilot
+cd ~/projects/track-meat
 git pull --ff-only
 ```
 
@@ -111,9 +110,9 @@ Restart the app after pulling. If you move the checkout, run `python3 install.py
 
 ```sh
 /usr/bin/python3 -m unittest discover -s tests -v
-/usr/bin/python3 app/fitness.py ~/Documents/fitness_index.ods
+/usr/bin/python3 app/fitness.py ~/Documents/track_meat.ods
 ```
 
-For the live Calc integration test, run `MEAT_PILOT_TEST_CALC=1 /usr/bin/python3 -m unittest discover -s tests -v`. It starts a headless Calc instance with a temporary profile and checks that edits made in either application persist.
+For the live Calc integration test, run `TRACK_MEAT_TEST_CALC=1 /usr/bin/python3 -m unittest discover -s tests -v`. It starts a headless Calc instance with a temporary profile and checks that edits made in either application persist.
 
 Published under the [MIT license](LICENSE).

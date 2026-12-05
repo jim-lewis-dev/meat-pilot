@@ -77,7 +77,7 @@ def exchange(path):
     doc.close(True)
 
 
-@skipUnless(os.environ.get("MEAT_PILOT_TEST_CALC") == "1", "set MEAT_PILOT_TEST_CALC=1 for native Calc")
+@skipUnless(os.environ.get("TRACK_MEAT_TEST_CALC") == "1", "set TRACK_MEAT_TEST_CALC=1 for native Calc")
 class LiveCalcTests(TestCase):
     def test_unsaved_calc_edit_and_persisted_app_edit(self):
         import uno  # Fail explicitly when the opt-in test interpreter lacks python3-uno.

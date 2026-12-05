@@ -15,5 +15,5 @@ jobs:
           sudo apt-get install -y --no-install-recommends libreoffice-calc python3-uno python3-tk
       - name: Run tests with an isolated live Calc document
         env:
-          MEAT_PILOT_TEST_CALC: "1"
+          TRACK_MEAT_TEST_CALC: "1"
         run: /usr/bin/python3 -m unittest discover -s tests -v

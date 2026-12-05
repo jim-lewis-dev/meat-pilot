@@ -1,5 +1,5 @@
 # Adapted from jim-lewis-dev/flow, copyright (c) 2026 Jim Lewis. MIT license (see LICENSE).
-"""Length-delimited Meat Pilot peer protocol over pinned TLS. No HTTP or external server."""
+"""Length-delimited Track Meat peer protocol over pinned TLS. No HTTP or external server."""
 from __future__ import annotations
 
 import array
@@ -38,17 +38,17 @@ def error_message(error, device=None, *, filename=None):
     label = device or 'Device'
     code = error.errno if isinstance(error, OSError) else None
     if isinstance(error, ConnectionRefusedError) or code == errno.ECONNREFUSED:
-        return f'Open Meat Pilot on {device or "that device"} to share.'
+        return f'Open Track Meat on {device or "that device"} to share.'
     if filename is not None:
         return f'{label} / {filename}: {error_message(error)}'
     if isinstance(error, TimeoutError) or code == errno.ETIMEDOUT:
-        return f'{label}: no response. Check Meat Pilot, Wi-Fi, VPN and firewall.'
+        return f'{label}: no response. Check Track Meat, Wi-Fi, VPN and firewall.'
     if isinstance(error, socket.gaierror):
         return f'{label}: address not found. Check the address and network.'
     if code in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETDOWN, errno.EHOSTDOWN):
         return f'{label}: unreachable. Check Wi-Fi, VPN and firewall.'
     if code in (errno.ECONNRESET, errno.ECONNABORTED, errno.EPIPE):
-        return f'{label}: connection interrupted. Retry with Meat Pilot open.'
+        return f'{label}: connection interrupted. Retry with Track Meat open.'
     message = str(error)
     return f'{device}: {message}' if device else message
 
@@ -119,7 +119,7 @@ def call(endpoint, expected, header, body=None, *, key_proof=None):
     def check_protocol(value):
         if (not isinstance(value, dict) or type(value.get('protocol')) is not int
                 or value['protocol'] != protocol):
-            raise Refused('Update Meat Pilot on both devices to synchronize this file.')
+            raise Refused('Update Track Meat on both devices to synchronize this file.')
     def result(value):
         if protocol is not None:
             check_protocol(value)
@@ -179,7 +179,7 @@ class Listener:
             self.socket.close()
             raise
         self.port = self.socket.getsockname()[1]
-        self.thread = threading.Thread(target=self._accept, name='meat-pilot-peer-listener', daemon=True)
+        self.thread = threading.Thread(target=self._accept, name='track-meat-peer-listener', daemon=True)
 
     def _accept(self):
         while not self.stopped.is_set():
@@ -193,7 +193,7 @@ class Listener:
                 conn.close()
                 continue
             threading.Thread(target=self._serve, args=(conn, source[0]),
-                             name='meat-pilot-peer-request', daemon=True).start()
+                             name='track-meat-peer-request', daemon=True).start()
 
     def _serve(self, conn, host):
         try:

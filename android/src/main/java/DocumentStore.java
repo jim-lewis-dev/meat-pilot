@@ -1,4 +1,4 @@
-package dev.jimlewis.meatpilot;
+package dev.jimlewis.trackmeat;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -39,7 +39,7 @@ final class DocumentStore {
 
     private File working() {
         String peer = prefs.getString("peerPath", "");
-        return peer.isEmpty() ? new File(folder, prefs.getString("file", "meat-pilot.ods")) : new File(peer);
+        return peer.isEmpty() ? new File(folder, prefs.getString("file", "track-meat.ods")) : new File(peer);
     }
     synchronized String activePath() { return working().getAbsolutePath(); }
     String revision() {
@@ -65,7 +65,7 @@ final class DocumentStore {
         if (title == null) throw new IOException("Choose a saved phone workbook.");
         openPeerFile(key, title);
     }
-    synchronized String name() { return prefs.getString("name", "meat-pilot.ods"); }
+    synchronized String name() { return prefs.getString("name", "track-meat.ods"); }
 
     String displayName(Uri uri) {
         try (Cursor c = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
@@ -103,7 +103,7 @@ final class DocumentStore {
     private File cacheFile(Uri u) {
         return new File(folder, hex(sha().digest(u.toString().getBytes(StandardCharsets.UTF_8))) + ".ods");
     }
-    private File temp(String suffix) throws IOException { return File.createTempFile("mp-", suffix, folder); }
+    private File temp(String suffix) throws IOException { return File.createTempFile("track-meat-", suffix, folder); }
     private InputStream input(Uri uri) throws IOException {
         InputStream in = resolver.openInputStream(uri);
         if (in == null) throw new IOException("The document provider could not open the file.");

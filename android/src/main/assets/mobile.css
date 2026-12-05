@@ -35,9 +35,7 @@ textarea {resize:vertical;min-height:65px}
 .header-inner,.context-inner {display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);gap:12px}
 .header-inner {height:57px}
 .brand {display:flex;gap:10px;align-items:center;font-size:1.38rem;letter-spacing:-.05em;font-weight:750}
-.mark {display:inline-flex;align-items:end;gap:3px;width:24px;height:24px;border-left:2px solid var(--mint);padding:1px 0 2px 3px}
-.mark i {display:block;width:4px;background:var(--mint)}
-.mark i:nth-child(1) {height:7px}.mark i:nth-child(2) {height:12px}.mark i:nth-child(3) {height:19px}
+.mark {display:block;width:26px;height:26px;object-fit:contain}
 .workbook-button {background:transparent;border-color:#668077;color:white;min-height:36px;font-size:.87rem}
 .workbook-button:active {background:#2b5348}
 .context {background:#eaeee3;border-bottom:1px solid var(--line)}

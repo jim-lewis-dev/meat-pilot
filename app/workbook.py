@@ -1,4 +1,4 @@
-"""Meat Pilot storage: one native OpenDocument workbook."""
+"""Track Meat storage: one native OpenDocument workbook."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -123,7 +123,7 @@ class Workbook:
             doc = ods.load_dom(self.path)
             tabs = ods.tables(doc)
             if any(name not in tabs for name in SHEETS):
-                raise ValueError("Choose a Meat Pilot workbook or use File > Migrate previous log for an earlier Fitness Index file.")
+                raise ValueError("Choose a Track Meat workbook or use File > Migrate previous log for an earlier Fitness Index file.")
             raw = {name: ods.sheet_rows(tabs[name], FIRST, width) for name, width in widths.items()}
             selector = ods.get_value(ods.cell(tabs["Scorecard"], 5, 2))
             cutoff = ods.get_value(ods.cell(tabs["Scorecard"], 6, 2))

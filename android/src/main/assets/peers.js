@@ -8,7 +8,7 @@
     const id = String(++sequence);
     return new Promise((resolve, reject) => {
       pending.set(id, {resolve, reject});
-      try { window.MeatPilot.peer(id, action, JSON.stringify(payload)); }
+      try { window.TrackMeat.peer(id, action, JSON.stringify(payload)); }
       catch (error) { pending.delete(id); reject(error); }
     });
   }
@@ -25,7 +25,7 @@
     if (closePair) call("pair_close").catch(() => {});
   }
   function open() {
-    const {el, openSheet} = window.MP;
+    const {el, openSheet} = window.TM;
     const fresh = el("section", {id:"peer-panel"});
     openSheet("Device sync", fresh);
     panel = fresh; status = null; pairing = null; available = null; busy = ""; message = ""; address = ""; confirmKey = "";
@@ -63,7 +63,7 @@
       else {
         if (action === "join" || action === "share" || action === "forget") available = null;
         message = notices[action] || "";
-        if (["sync","join","open","open_copy","share"].includes(action)) window.MP.refresh();
+        if (["sync","join","open","open_copy","share"].includes(action)) window.TM.refresh();
       }
       if (action === "sync" && !message) message = Object.keys(result?.peer_errors || {}).length ? "A device could not be reached. This phone keeps its edits." : "Sync check complete.";
       if (action !== "status" && action !== "enable" && action !== "disable" && !(action === "pair_poll" && pairing)) {
@@ -81,7 +81,7 @@
   }
   function paint() {
     if (!panel) return;
-    const {el, button} = window.MP;
+    const {el, button} = window.TM;
     const savedFocus = panel.contains(document.activeElement) ? document.activeElement.id : null;
     const block = (title, ...nodes) => el("section", {class:"peer-block"}, el("h3",{},title), ...nodes);
     const small = text => el("p",{class:"muted"},text);
@@ -103,7 +103,7 @@
       if (status.error) nodes.push(small(status.error));
       if (active) {
         const current = status.current;
-        const currentNodes = [line(current?.name || window.MP.state?.file_name || "Current workbook")];
+        const currentNodes = [line(current?.name || window.TM.state?.file_name || "Current workbook")];
         if (current) {
           const syncTime = current.last_sync ? new Date(current.last_sync) : null;
           const formatted = syncTime && Number.isFinite(syncTime.getTime()) ? syncTime.toLocaleString(undefined,
@@ -147,7 +147,7 @@
         const remote = [action("Find shared workbooks","available")];
         if (available) {
           const joined = new Set((status.workbooks || []).map(w=>w.id));
-          if (!available.length) remote.push(small("No shared workbooks found. Open Meat Pilot on a paired device and share its workbook."));
+          if (!available.length) remote.push(small("No shared workbooks found. Open Track Meat on a paired device and share its workbook."));
           for (const book of available) remote.push(line(book.name,small(book.peer_name || ""),
             joined.has(book.id) ? small("Already on this phone") : action("Join workbook","join",{id:book.id,peer_id:book.peer_id})));
         }
@@ -165,5 +165,5 @@
       if (input) {input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length);}
     }
   }
-  window.MPPeer = {open, closed, call, receive};
+  window.TMPeer = {open, closed, call, receive};
 })();

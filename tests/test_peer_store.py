@@ -283,5 +283,5 @@ class PeerStoreTests(TestCase):
         self.assertEqual(peers[0].book.observations, [dict(self.r, value=456)])
         self.assertEqual(peers[0].book.observations, peers[1].book.observations)
         self.assertEqual(peers[1].merge(peers[0].export())["applied"], 0)
-        with self.assertRaisesRegex(ValueError, "Update Meat Pilot"):
+        with self.assertRaisesRegex(ValueError, "Update Track Meat"):
             peers[0].merge(dict(format="meat-pilot-peer-1"))

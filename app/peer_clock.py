@@ -65,7 +65,7 @@ def valid_uuid(value):
 
 def event_map(payload):
     if not isinstance(payload, dict) or payload.get("format") != FORMAT:
-        raise ValueError("Sharing versions differ. Update Meat Pilot on both devices to sync.")
+        raise ValueError("Sharing versions differ. Update Track Meat on both devices to sync.")
     if not valid_uuid(payload.get("dataset")) or not isinstance(payload.get("events"), list):
         raise ValueError("Invalid synchronization journal.")
     events = {}

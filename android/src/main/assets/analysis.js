@@ -545,7 +545,7 @@
       error,button("Add to workbook",save,"primary"));
   }
 
-  window.MPAnalysis = {
+  window.TMAnalysis = {
     render(section,ctx) {
       mp = ctx;
       if (section === "changes") changesPage();

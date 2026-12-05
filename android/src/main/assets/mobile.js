@@ -49,7 +49,7 @@
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>{node.hidden=true;},error?6500:3400);
   }
   function api(method,payload={}) {
-    const reply=JSON.parse(window.MeatPilot.call(method,JSON.stringify(payload)));
+    const reply=JSON.parse(window.TrackMeat.call(method,JSON.stringify(payload)));
     if (!reply.ok) throw new Error(reply.error || "Could not complete this action.");
     return reply.data;
   }
@@ -111,7 +111,7 @@
     const changedFile=previous && previous.file_name!==next.file_name;
     if(changedFile||session.changePending){
       session.metric=null;session.original=null;session.fields=null;session.dirty=false;session.term="";
-      if(window.MPAnalysis?.reset)window.MPAnalysis.reset();
+      if(window.TMAnalysis?.reset)window.TMAnalysis.reset();
     }
     session.changePending=false;
     updateContext();
@@ -149,11 +149,11 @@
     if(!commitDraft())return false;
     closeSheet();
     if(["open","new","demo","migrate"].includes(action))session.changePending=true;
-    return perform(()=>{window.MeatPilot.pick(action);return true;});
+    return perform(()=>{window.TrackMeat.pick(action);return true;});
   }
   function closeSheet() {
     if(sheetLayer.hidden)return;
-    if (sheetFocus?.querySelector("#peer-panel")) window.MPPeer?.closed();
+    if (sheetFocus?.querySelector("#peer-panel")) window.TMPeer?.closed();
     sheetLayer.hidden=true;sheetLayer.replaceChildren();
     document.body.style.overflow="";
     if(sheetTrigger && sheetTrigger.isConnected)sheetTrigger.focus({preventScroll:true});
@@ -171,7 +171,7 @@
   function workbookMenu() {
     if(!commitDraft())return;
     openSheet("Workbook",session.state?el("p",{class:"muted"},session.state.file_name || "Current workbook"):null,
-      el("div",{class:"file-grid"},...[["open","Open workbook"],["new","New workbook"],["copy","Save a copy"],["demo","Open demo"],["migrate","Migrate old log"],["calc","Open in Calc"],["reload","Reload workbook"]].map(([a,t])=>button(t,()=>fileAction(a))), button("Device sync",()=>window.MPPeer.open())));
+      el("div",{class:"file-grid"},...[["open","Open workbook"],["new","New workbook"],["copy","Save a copy"],["demo","Open demo"],["migrate","Migrate old log"],["calc","Open in Calc"],["reload","Reload workbook"]].map(([a,t])=>button(t,()=>fileAction(a))), button("Device sync",()=>window.TMPeer.open())));
   }
   function settings(){
     if(!session.state || !commitDraft())return;
@@ -202,7 +202,7 @@
     if(session.page==="scorecard")drawScorecard();
     else if(session.page==="tests")session.metric===null ? drawTestList() : drawEditor();
     else if(session.page==="trends")drawTrends();
-    else if(window.MPAnalysis)perform(()=>window.MPAnalysis.render(session.page,MP));
+    else if(window.TMAnalysis)perform(()=>window.TMAnalysis.render(session.page,app));
   }
   function drawScorecard(){
     const s=session.state.snapshot;
@@ -263,7 +263,7 @@
     search.addEventListener("input",()=>{session.term=search.value;fill();});
     fill();
     main.append(head("Test log",button("Add test",()=>{
-      if(window.MPAnalysis?.addTest){go("models");window.MPAnalysis.addTest(MP);}
+      if(window.TMAnalysis?.addTest){go("models");window.TMAnalysis.addTest(app);}
     })),search,list);
   }
   function backToList(){
@@ -495,18 +495,18 @@
   }
   function back(){
     if(!sheetLayer.hidden){closeSheet();return true;}
-    if(["changes","whatif","models"].includes(session.page) && window.MPAnalysis?.back?.())return true;
+    if(["changes","whatif","models"].includes(session.page) && window.TMAnalysis?.back?.())return true;
     if(session.page==="tests" && session.metric!==null){backToList();return true;}
     if(session.page!=="scorecard"){go("scorecard");return true;}
     return false;
   }
-  const MP={api,pick:fileAction,refresh,go,showTest,root:main,el,fmt,pts,delta,localNow:stamp,toast,
+  const app={api,pick:fileAction,refresh,go,showTest,root:main,el,fmt,pts,delta,localNow:stamp,toast,
     openSheet,closeSheet,button,
     get state(){return session.state;},get page(){return session.page;}};
-  window.MP=MP;
-  window.meatPilotRefresh=refresh;
-  window.meatPilotNotice=toast;
-  window.meatPilotBack=back;
+  window.TM=app;
+  window.trackMeatRefresh=refresh;
+  window.trackMeatNotice=toast;
+  window.trackMeatBack=back;
   document.addEventListener("DOMContentLoaded",()=>{
     buildNav();
     document.getElementById("workbook-button").addEventListener("click",workbookMenu);

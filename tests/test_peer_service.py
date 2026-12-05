@@ -69,10 +69,10 @@ class WorkbookSharingTest(unittest.TestCase):
         book = Workbook(self.folder / "Training.ods")
         shared = self.desktop.share(book.path)
         for request in ({}, {"format": "unknown-future-format"}):
-            with self.assertRaisesRegex(ValueError, "Update Meat Pilot"):
+            with self.assertRaisesRegex(ValueError, "Update Track Meat"):
                 self.phone.node.remote(self.host, "exchange", dict(request, id=shared["id"], journal={}))
         self.assertIsNone(self.desktop.status(book.path)["current"]["last_sync"])
-        with self.assertRaisesRegex(ValueError, "Update Meat Pilot"):
+        with self.assertRaisesRegex(ValueError, "Update Track Meat"):
             self.phone.node.remote(self.host, "catalog", {})
 
     def test_same_file_name_two_distinct_datasets(self):

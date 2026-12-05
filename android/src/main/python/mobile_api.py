@@ -1,4 +1,4 @@
-"""Local JSON interface from the Android Activity to Meat Pilot's ODS and scoring code."""
+"""Local JSON interface from the Android Activity to Track Meat's ODS and scoring code."""
 from datetime import datetime, timedelta
 from functools import lru_cache
 import json

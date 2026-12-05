@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Meat Pilot desktop application. The selected Calc workbook owns all fitness data."""
+"""Track Meat desktop application. The selected Calc workbook owns all fitness data."""
 
 import argparse
 from datetime import datetime, timedelta
@@ -23,7 +23,7 @@ GREEN, RUST = "#216447", "#a8492d"
 DISPLAY, MONO = "DejaVu Sans", "DejaVu Sans Mono"
 DASH = "\u2014"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home()/".config"))/"fitness-index"/"workspace.json"
-DEFAULT = Path.home()/"Documents"/"fitness_index.ods"
+DEFAULT = Path.home()/"Documents"/"track_meat.ods"
 DATA_ERRORS = (ValueError, OSError, RuntimeError, KeyError, TypeError, BadZipFile)
 
 
@@ -55,6 +55,9 @@ def load_last():
             return p
     except (ValueError, OSError, KeyError, TypeError):
         pass
+    old_default = DEFAULT.with_name("fitness_index.ods")
+    if not DEFAULT.exists() and old_default.is_file():
+        return old_default
     return DEFAULT
 
 
@@ -134,8 +137,9 @@ class FitnessApp:
         fonts=set(font.families(root))
         DISPLAY=next((n for n in ("Inter","Work Sans","DejaVu Sans","Arial") if n in fonts),"TkDefaultFont")
         MONO=next((n for n in ("IBM Plex Mono","DejaVu Sans Mono","Menlo") if n in fonts),"TkFixedFont")
-        root.title("Meat Pilot")
-        icon=Path(__file__).with_name("fitness-index.png")
+        root.title("Track Meat")
+        self.icon = None
+        icon=Path(__file__).with_name("track-meat.png")
         if icon.exists():
             self.icon=tk.PhotoImage(file=str(icon))
             root.iconphoto(True,self.icon)
@@ -215,11 +219,10 @@ class FitnessApp:
         top=tk.Frame(root,bg=WHITE,padx=20,pady=9);top.grid(row=0,column=0,sticky="ew")
         top.columnconfigure(2,weight=1)
         brand=tk.Frame(top,bg=WHITE);brand.grid(row=0,column=0,padx=(0,20))
-        mark=tk.Canvas(brand,width=25,height=25,bg=FOREST,highlightthickness=0)
-        mark.pack(side="left",padx=(0,8))
-        for i,height in enumerate((6,12,18)):
-            mark.create_rectangle(4+6*i,21-height,7+6*i,21,fill=MINT,outline="")
-        label(brand,"Meat Pilot",16,FOREST,bold=True).pack(side="left")
+        if self.icon:
+            self.header_icon = self.icon.subsample(max(1, round(self.icon.width() / 28)))
+            tk.Label(brand, image=self.header_icon, bg=WHITE, borderwidth=0).pack(side="left", padx=(0, 8))
+        label(brand,"Track Meat",16,FOREST,bold=True).pack(side="left")
         bar=tk.Frame(top,bg=WHITE);bar.grid(row=0,column=1,sticky="w")
         for name in ("Scorecard","Test log","Trends","Changes","What if?","Models"):
             b=tk.Button(bar,text=name,command=lambda n=name:self.page_to(n),font=(DISPLAY,10,"bold"),relief="flat",
@@ -280,7 +283,7 @@ class FitnessApp:
         self.version_name.set(self.names[self.version["id"]])
         self.picker["values"]=list(self.names.values())
         self.book_name.configure(text=self.repo.path.name)
-        self.root.title(f"Meat Pilot  |  {self.repo.path.name}")
+        self.root.title(f"Track Meat  |  {self.repo.path.name}")
         if self.mid not in self.metrics:
             self.mid=next(iter(self.metrics),None)
         self.timeline_cache.clear()
@@ -370,7 +373,7 @@ class FitnessApp:
 
     def new_file(self):
         if not self.commit():return
-        p=filedialog.asksaveasfilename(parent=self.root,defaultextension=".ods",filetypes=[("Calc workbooks","*.ods")],initialfile="fitness_log.ods")
+        p=filedialog.asksaveasfilename(parent=self.root,defaultextension=".ods",filetypes=[("Calc workbooks","*.ods")],initialfile="track_meat_training.ods")
         if not p:return
         if Path(p).exists():
             self.status("Choose an unused filename for a new workbook.",True);return
@@ -390,9 +393,15 @@ class FitnessApp:
 
     def migrate(self):
         if not self.commit():return
-        p=filedialog.askopenfilename(parent=self.root,title="Choose a previous fitness log",filetypes=[("Previous fitness logs","*.ods *.xlsx *.sqlite3 *.sqlite *.db"),("All files","*")])
+        data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+        old_database = data_home / "fitness-index" / "fitness.sqlite3"
+        location = {"initialdir": str(old_database.parent), "initialfile": old_database.name} if old_database.is_file() else {}
+        p = filedialog.askopenfilename(parent=self.root, title="Choose a previous fitness log",
+            filetypes=[("Previous fitness logs", "*.ods *.xlsx *.sqlite3 *.sqlite *.db"), ("All files", "*")], **location)
         if not p:return
-        dest=filedialog.asksaveasfilename(parent=self.root,defaultextension=".ods",initialfile="fitness_log.ods",filetypes=[("Calc workbooks","*.ods")])
+        dest = filedialog.asksaveasfilename(parent=self.root, title="Save the imported training log",
+            defaultextension=".ods", initialdir=str(DEFAULT.parent), initialfile="track_meat_training.ods",
+            filetypes=[("Calc workbooks", "*.ods")])
         if not dest:return
         try:
             from migrate import migrate_legacy
@@ -1225,14 +1234,14 @@ class FitnessApp:
 
 
 def main(args=None):
-    parser=argparse.ArgumentParser(description="Open a local fitness workbook in the Meat Pilot desktop app.")
+    parser=argparse.ArgumentParser(description="Open a local fitness workbook in the Track Meat desktop app.")
     parser.add_argument("file",nargs="?",help="Path to an ODS workbook")
     parser.add_argument("--workbook",dest="workbook",help="Path to an ODS workbook")
     options=parser.parse_args(args)
     path=Path(options.workbook or options.file or load_last()).expanduser()
-    try:root=tk.Tk(className="MeatPilot")
+    try:root=tk.Tk(className="TrackMeat")
     except tk.TclError as exc:
-        print(f"Meat Pilot needs a desktop display: {exc}",file=sys.stderr);return 1
+        print(f"Track Meat needs a desktop display: {exc}",file=sys.stderr);return 1
     root.withdraw()
     try:
         repo=Workbook(path)

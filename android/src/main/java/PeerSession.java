@@ -1,4 +1,4 @@
-package dev.jimlewis.meatpilot;
+package dev.jimlewis.trackmeat;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -45,7 +45,7 @@ final class PeerSession {
         foreground = active;
         executor.execute(() -> {
             try { if (active && foreground) start(); else if (!active) stop(); }
-            catch (Exception e) { android.util.Log.w("MeatPilot", "Device sync lifecycle", e); }
+            catch (Exception e) { android.util.Log.w("TrackMeat", "Device sync lifecycle", e); }
         });
     }
     private PeerSession(Context context) {

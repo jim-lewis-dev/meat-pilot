@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Install the Meat Pilot launcher and menu entry for the current user."""
+"""Install the Track Meat launcher and menu entry for the current user."""
 
 import os
 from pathlib import Path
@@ -56,9 +56,28 @@ def desktop_executable(path):
     return desktop_value('"' + command + '"')
 
 
+def retire_old_launcher(launcher_dir, entry_dir):
+    launcher = launcher_dir / "meat-pilot"
+    entry = entry_dir / "meat-pilot.desktop"
+    if launcher.is_symlink() or entry.is_symlink() or not (launcher.is_file() and entry.is_file()):
+        return
+    try:
+        script = launcher.read_text(encoding="utf-8").splitlines()
+        command = shlex.split(script[1]) if len(script) == 2 and script[0] == "#!/bin/sh" else []
+        fields = entry.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return
+    if (len(command) == 4 and command[:2] == ["exec", "/usr/bin/python3"] and command[3] == "$@"
+            and Path(command[2]).parts[-2:] == ("app", "fitness.py")
+            and "Name=Meat Pilot" in fields and f"Exec={desktop_executable(launcher)} %f" in fields
+            and "StartupWMClass=Meatpilot" in fields):
+        entry.unlink()
+        launcher.unlink()
+
+
 def main():
     if sys.version_info < (3, 10):
-        raise SystemExit("Meat Pilot requires system Python 3.10 or newer.")
+        raise SystemExit("Track Meat requires system Python 3.10 or newer.")
     if os.geteuid() == 0 and os.environ.get("SUDO_USER"):
         raise SystemExit("Run ./install.py as your normal user. It calls sudo for missing packages.")
     install_dependencies()
@@ -67,22 +86,23 @@ def main():
     if not data_home.is_absolute():
         data_home = home / ".local" / "share"
 
-    launcher = home / ".local" / "bin" / "meat-pilot"
-    entry = data_home / "applications" / "meat-pilot.desktop"
+    launcher = home / ".local" / "bin" / "track-meat"
+    entry = data_home / "applications" / "track-meat.desktop"
     main_script = shlex.quote(str(ROOT / "app" / "fitness.py"))
     write_file(launcher, f'#!/bin/sh\nexec /usr/bin/python3 {main_script} "$@"\n', 0o755)
     write_file(entry, f"""[Desktop Entry]
 Type=Application
-Name=Meat Pilot
+Name=Track Meat
 Comment=Track fitness tests and explore your score
 Exec={desktop_executable(launcher)} %f
-Icon={desktop_value(ROOT / "app" / "fitness-index.png")}
+Icon={desktop_value(ROOT / "app" / "track-meat.png")}
 Terminal=false
 Categories=Education;Sports;
 Keywords=fitness;training;exercise;
-StartupWMClass=Meatpilot
+StartupWMClass=Trackmeat
 """, 0o644)
-    print(f"Installed Meat Pilot. Open it from the applications menu or run {shlex.quote(str(launcher))}.")
+    retire_old_launcher(launcher.parent, entry.parent)
+    print(f"Installed Track Meat. Open it from the applications menu or run {shlex.quote(str(launcher))}.")
     return 0
 
 

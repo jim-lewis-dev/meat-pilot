@@ -1,5 +1,5 @@
 /* Adapted from Flow. Copyright (c) 2026 Jim Lewis. See android/FLOW-LICENSE.txt. */
-package dev.jimlewis.meatpilot;
+package dev.jimlewis.trackmeat;
 
 import android.content.Context;
 import android.net.wifi.WifiManager;
@@ -39,7 +39,7 @@ public final class PeerHost {
             if (enable && multicast == null) {
                 WifiManager wifi = context.getSystemService(WifiManager.class);
                 if (wifi != null) {
-                    WifiManager.MulticastLock lock = wifi.createMulticastLock("MeatPilot:paired-devices");
+                    WifiManager.MulticastLock lock = wifi.createMulticastLock("TrackMeat:paired-devices");
                     lock.setReferenceCounted(false);
                     lock.acquire();
                     multicast = lock;
@@ -93,7 +93,7 @@ public final class PeerHost {
         KeyPair key = generator.generateKeyPair();
         byte[] algorithm = der(0x30, der(0x06, new byte[]{42, (byte)134, 72, (byte)134,
             (byte)247, 13, 1, 1, 11}), der(0x05)); // sha256WithRSAEncryption
-        byte[] name = new X500Principal("CN=Meat Pilot peer").getEncoded();
+        byte[] name = new X500Principal("CN=Track Meat peer").getEncoded();
         long now = System.currentTimeMillis();
         byte[] tbs = der(0x30, der(2, new BigInteger(127, random).add(BigInteger.ONE).toByteArray()),
             algorithm, name, der(0x30, time(now - 86400000L), time(now + 315576000000L)),

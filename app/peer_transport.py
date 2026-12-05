@@ -38,7 +38,7 @@ def _desktop_cert(cert, key):
     try:
         subprocess.run(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt',
                         'ec_paramgen_curve:prime256v1', '-nodes', '-sha256', '-days', '3650',
-                        '-subj', '/CN=Meat Pilot peer', '-keyout', str(key), '-out', str(cert)],
+                        '-subj', '/CN=Track Meat peer', '-keyout', str(key), '-out', str(cert)],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30)
     except (OSError, subprocess.SubprocessError) as exc:
         raise RuntimeError('Install OpenSSL to create this device identity, then start sharing again.') from exc
@@ -65,7 +65,7 @@ class PeerNode(NearbyPairing):
         self._wake = threading.Event()
         self.discovery, self.interval = discovery, max(float(interval), 0.2)
         self.cert_factory = cert_factory or _desktop_cert
-        self.default_name = _name(name or socket.gethostname() or 'Meat Pilot device')
+        self.default_name = _name(name or socket.gethostname() or 'Track Meat device')
         self._life = threading.RLock()
         self._sync_lock = threading.Lock()
         self._started = False
@@ -148,7 +148,7 @@ class PeerNode(NearbyPairing):
             self._listener, self._owner = listener, owner
             if self.discovery:
                 self._discovery = threading.Thread(target=self._beacons, args=(self._stopped, listener.port),
-                                                   name='meat-pilot-discovery', daemon=True)
+                                                   name='track-meat-discovery', daemon=True)
                 self._discovery.start()
         except BaseException:
             owner.close()
@@ -163,7 +163,7 @@ class PeerNode(NearbyPairing):
             self._acquire()
             self._started = True
             self._monitor = threading.Thread(target=self._run, args=(self._stopped,),
-                                             name='meat-pilot-peer-service', daemon=True)
+                                             name='track-meat-peer-service', daemon=True)
             self._monitor.start()
             return self
 
@@ -361,7 +361,7 @@ class PeerNode(NearbyPairing):
         if isinstance(op, str) and op.startswith('nearby_'):
             return self._nearby_handle(header, stream, host)
         if op not in _OPERATIONS or type(header.get('protocol')) is not int or header['protocol'] != 1:
-            raise wire.Refused('Update Meat Pilot on both devices to synchronize.')
+            raise wire.Refused('Update Track Meat on both devices to synchronize.')
         if self.handler is None:
             raise wire.Refused('This device is not sharing a workbook.')
         peer_id, token = header.get('id'), header.get('token')

@@ -1,4 +1,4 @@
-package dev.jimlewis.meatpilot;
+package dev.jimlewis.trackmeat;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -77,7 +77,7 @@ public final class MainActivity extends Activity {
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
             OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         TextView splash = new TextView(this);
-        splash.setText("Opening Meat Pilot…");
+        splash.setText("Opening Track Meat…");
         splash.setGravity(android.view.Gravity.CENTER);
         content.addView(splash);
         files.execute(() -> {
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
                 store = new DocumentStore(getApplicationContext());
                 runOnUiThread(() -> { if (!isDestroyed()) showWeb(); });
             } catch (Exception e) {
-                runOnUiThread(() -> splash.setText("Could not open Meat Pilot.\n" + message(e)));
+                runOnUiThread(() -> splash.setText("Could not open Track Meat.\n" + message(e)));
             }
         });
     }
@@ -105,7 +105,8 @@ public final class MainActivity extends Activity {
         web.getSettings().setBlockNetworkLoads(true);
         web.getSettings().setTextZoom(100);
         WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/res/", new WebViewAssetLoader.ResourcesPathHandler(this)).build();
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 return assets.shouldInterceptRequest(req.getUrl());
@@ -115,7 +116,7 @@ public final class MainActivity extends Activity {
                 ready = START_PAGE.equals(url);
             }
         });
-        web.addJavascriptInterface(new Bridge(), "MeatPilot");
+        web.addJavascriptInterface(new Bridge(), "TrackMeat");
         content.removeAllViews();
         content.addView(web);
         web.loadUrl(START_PAGE);
@@ -141,11 +142,11 @@ public final class MainActivity extends Activity {
     }
     private String message(Exception e) { return e.getMessage()==null ? e.getClass().getSimpleName() : e.getMessage(); }
     private void refresh() {
-        if (ready && web != null) web.evaluateJavascript("window.meatPilotRefresh && window.meatPilotRefresh()", null);
+        if (ready && web != null) web.evaluateJavascript("window.trackMeatRefresh && window.trackMeatRefresh()", null);
     }
     private void notice(String message) {
         if (isDestroyed()) return;
-        if (ready) web.evaluateJavascript("window.meatPilotNotice && window.meatPilotNotice("+JSONObject.quote(message)+",true)", null);
+        if (ready) web.evaluateJavascript("window.trackMeatNotice && window.trackMeatNotice("+JSONObject.quote(message)+",true)", null);
         else Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
     final class Bridge {
@@ -176,7 +177,7 @@ public final class MainActivity extends Activity {
     private void peerResult(String id, Object value, String error) {
         if (!ready || isDestroyed()) return;
         String result = error == null ? new org.json.JSONArray().put(value).toString() : "[null]";
-        web.evaluateJavascript("window.MPPeer && window.MPPeer.receive(" + JSONObject.quote(id)
+        web.evaluateJavascript("window.TMPeer && window.TMPeer.receive(" + JSONObject.quote(id)
             + "," + result + "[0]," + (error == null ? "null" : JSONObject.quote(error)) + ")", null);
     }
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
@@ -192,7 +193,7 @@ public final class MainActivity extends Activity {
         try {
             if (action.startsWith("modelExport:") || action.equals("modelExport")) {
                 exportId = action.length() > 12 ? action.substring(12) : "";
-                createDocument(EXPORT, "application/json", "meat-pilot-model.json"); return;
+                createDocument(EXPORT, "application/json", "track-meat-model.json"); return;
             }
             switch (action) {
                 case "new": createDocument(NEW,DocumentStore.ODS,"fitness-log.ods"); break;
@@ -266,7 +267,7 @@ public final class MainActivity extends Activity {
 
     private void handleBack() {
         if (!ready) { finish(); return; }
-        web.evaluateJavascript("Boolean(window.meatPilotBack && window.meatPilotBack())", handled -> {
+        web.evaluateJavascript("Boolean(window.trackMeatBack && window.trackMeatBack())", handled -> {
             if (!"true".equals(handled)) finish();
         });
     }
@@ -274,7 +275,7 @@ public final class MainActivity extends Activity {
         ready=false;
         if (web != null) {
             content.removeView(web);
-            web.removeJavascriptInterface("MeatPilot");
+            web.removeJavascriptInterface("TrackMeat");
             web.destroy();
         }
         files.shutdown();
