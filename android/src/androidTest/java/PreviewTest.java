@@ -82,6 +82,9 @@ public class PreviewTest {
                 }
                 shot.recycle();
             }
+            js(a,"document.getElementById('workbook-button').click()");
+            js(a,"Array.from(document.querySelectorAll('button')).find(b => b.textContent==='Device sync').click()");
+            await(a,"document.getElementById('peer-panel') && document.getElementById('peer-panel').innerText.includes('sync')");
         }
     }
     private static JSONObject ok(JSONObject result) throws Exception {
@@ -92,6 +95,48 @@ public class PreviewTest {
         try(InputStream in=input; OutputStream out=output) {
             byte[] b=new byte[32768];int n;
             while((n=in.read(b))!=-1)out.write(b,0,n);
+        }
+    }
+    @Test public void sharingExternalWorkbookCreatesDurableIndependentPhoneCopy() throws Exception {
+        Context ctx=ApplicationProvider.getApplicationContext();
+        PeerSession.initializePython(ctx);
+        ContentValues values=new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"meat-pilot-share-test-"+System.nanoTime()+".ods");
+        values.put(MediaStore.MediaColumns.MIME_TYPE,DocumentStore.ODS);
+        Uri source=ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+        assertNotNull(source);
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"meat-pilot-export-test-"+System.nanoTime()+".ods");
+        Uri exported=ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+        assertNotNull(exported);
+        DocumentStore store=new DocumentStore(ctx);
+        File replica=null;
+        try {
+            store.create(source,true);
+            JSONObject shared=store.share((file,name) -> new JSONObject().put("path",file.toString()).put("name",name));
+            replica=new File(shared.getString("path"));
+            assertNull(store.uri());
+            JSONObject row=new JSONObject().put("id",13).put("timestamp","2025-10-01 10:30:31").put("value",4);
+            ok(store.call("save",new JSONObject().put("record",row).toString()));
+            DocumentStore reopened=new DocumentStore(ctx);
+            assertEquals(replica.getCanonicalPath(),new File(reopened.activePath()).getCanonicalPath());
+            assertEquals(1,ok(reopened.call("state","{}")).getJSONArray("observations").length());
+            reopened.create(exported,false);
+            assertEquals(replica.getCanonicalPath(),new File(reopened.activePath()).getCanonicalPath());
+            reopened.open(source);
+            assertEquals(0,ok(reopened.call("state","{}")).getJSONArray("observations").length());
+            reopened.open(exported);
+            assertEquals(1,ok(reopened.call("state","{}")).getJSONArray("observations").length());
+            PeerSession.get(ctx).submit("open_copy",new JSONObject().put("key",replica.getCanonicalPath()),reopened)
+                .get(20,TimeUnit.SECONDS);
+            assertEquals(1,ok(reopened.call("state","{}")).getJSONArray("observations").length());
+        } finally {
+            store.demo();
+            ctx.getContentResolver().delete(source,null,null);
+            ctx.getContentResolver().delete(exported,null,null);
+            if (replica!=null) {
+                ctx.getSharedPreferences("phone-copies",Context.MODE_PRIVATE).edit().remove(replica.getCanonicalPath()).commit();
+                replica.delete();
+            }
         }
     }
     @Test public void sameDocumentSurvivesRestartAndExternalEdit() throws Exception {
