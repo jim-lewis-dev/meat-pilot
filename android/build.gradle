@@ -17,8 +17,8 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
-    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/meat-assets')
-    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/meat-res')
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/meat-assets').get().asFile
+    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/meat-res').get().asFile
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
