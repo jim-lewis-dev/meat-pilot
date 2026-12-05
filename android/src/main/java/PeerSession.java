@@ -154,7 +154,7 @@ final class PeerSession {
                 throw new IOException("This workbook is no longer shared on this phone.");
             case "pair_open": case "pair_poll": case "pair_close": case "pair_lookup":
             case "pair_request": case "pair_approve": case "pair_cancel":
-            case "available": case "unshare": case "sync": case "forget": case "resolve":
+            case "available": case "unshare": case "sync": case "forget":
                 return send(action, payload);
             default: throw new IOException("Unknown device sync action.");
         }

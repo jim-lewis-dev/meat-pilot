@@ -12,7 +12,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from peer_store import PeerStore
+from edit_clock import EditClock
+from peer_store import FORMAT, PeerStore
 from peer_transport import PeerNode
 
 
@@ -31,6 +32,11 @@ def _dataset(value):
 
 def _summary(row):
     return {key: row[key] for key in ("id", "name", "path")}
+
+
+def _check_format(message):
+    if not isinstance(message, dict) or message.get("format") != FORMAT:
+        raise ValueError("Update Meat Pilot on both devices to sync timestamped edits.")
 
 
 class SharingService:
@@ -100,7 +106,11 @@ class SharingService:
                 folder = self.root / "journals"
                 folder.mkdir(mode=0o700, exist_ok=True)
                 journal = str(folder / (dataset + ".sqlite3"))
-            store = self.stores.get(dataset) or PeerStore(source, journal)
+            store = self.stores.get(dataset)
+            if store is None:
+                store = PeerStore(source, journal)
+            else:
+                store.book.enable_sync_edit_tracking()
             store.status()
             db.execute("INSERT INTO books VALUES(?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET name=excluded.name,shared=1",
                        (dataset, str(source), name, journal))
@@ -118,10 +128,15 @@ class SharingService:
                 except (OSError, ValueError, RuntimeError):
                     revision = None
                 entries.append({"id": row["id"], "name": row["name"], "revision": revision})
-            return {"workbooks": entries}
+            return {"format": FORMAT, "workbooks": entries}
+
+    def _remote(self, peer, operation, payload):
+        reply = self.node.remote(peer, operation, dict(payload, format=FORMAT))
+        _check_format(reply)
+        return reply
 
     def _remote_catalog(self, peer):
-        result = self.node.remote(peer, "catalog", {})
+        result = self._remote(peer, "catalog", {})
         books = result["workbooks"]
         if not isinstance(books, list):
             raise ValueError("Invalid list of shared workbooks.")
@@ -152,7 +167,7 @@ class SharingService:
                 if not existing["shared"]:
                     raise ValueError("This device already has that workbook. Open its local copy and share it again.")
                 return _summary(existing)
-            reply = self.node.remote(peer, "snapshot", {"id": dataset})
+            reply = self._remote(peer, "snapshot", {"id": dataset})
             if reply.get("id") != dataset:
                 raise ValueError("The other device returned a different workbook.")
             name = _label(reply["name"])
@@ -181,13 +196,14 @@ class SharingService:
             return {"id": dataset, "name": name, "path": str(path)}
 
     def _incoming(self, peer, operation, payload):
+        _check_format(payload)
         if operation == "catalog":
             return self._catalog()
         with self.lock:
             row = self._book(payload.get("id"))
             store = self._store(row)
             if operation == "snapshot":
-                return {"id": row["id"], "name": row["name"], "journal": store.export()}
+                return {"format": FORMAT, "id": row["id"], "name": row["name"], "journal": store.export()}
             if operation != "exchange":
                 raise ValueError("Unknown sharing operation.")
             if "journal" in payload:
@@ -196,13 +212,13 @@ class SharingService:
             same = state["revision"] == payload.get("revision")
             if same:
                 self._ack(row["id"], peer, state)
-            response = {"revision": state["revision"]}
+            response = {"format": FORMAT, "revision": state["revision"]}
             if not same and not payload.get("confirm"):
                 response["journal"] = store.export()
             return response
 
     def _confirm(self, dataset, peer, state):
-        reply = self.node.remote(peer, "exchange", {"id": dataset, "revision": state["revision"], "confirm": True})
+        reply = self._remote(peer, "exchange", {"id": dataset, "revision": state["revision"], "confirm": True})
         if reply["revision"] == state["revision"]:
             self._ack(dataset, peer, state)
 
@@ -223,7 +239,7 @@ class SharingService:
                         self._ack(ident, peer, state)
                         continue
                     journal = store.export()
-                reply = self.node.remote(peer, "exchange", {"id": ident, "revision": state["revision"], "journal": journal})
+                reply = self._remote(peer, "exchange", {"id": ident, "revision": state["revision"], "journal": journal})
                 if "journal" in reply:
                     with self.lock:
                         store = self._store(self._book(ident))
@@ -248,7 +264,7 @@ class SharingService:
                 with closing(self._db()) as db:
                     acks = db.execute("SELECT amount,updated FROM acknowledgments WHERE dataset=?",
                                       (current["id"],)).fetchall()
-                result["current"] = dict(_summary(current), conflicts=state["conflicts"],
+                result["current"] = dict(_summary(current),
                     last_sync=max((a["updated"] for a in acks), default=None),
                     pending=max(0, state["count"]-min(a["amount"] for a in acks)) if acks else None)
             result["discovery_errors"] = dict(self.discovery_errors)
@@ -270,6 +286,7 @@ class SharingService:
         if action == "unshare":
             with self.lock, closing(self._db()) as db, db:
                 row = self._book(p["id"])
+                EditClock(Path(row["path"])).pause()
                 db.execute("UPDATE books SET shared=0 WHERE id=?", (row["id"],))
             return True
         if action == "forget":
@@ -277,11 +294,6 @@ class SharingService:
             with closing(self._db()) as db, db:
                 db.execute("DELETE FROM acknowledgments WHERE peer=?", (p["peer_id"],))
             return True
-        if action == "resolve":
-            with self.lock:
-                store = self._store(self._book(p["id"]))
-                store.resolve(p["conflict_id"], p["choice"])
-                return store.status()
         for key, method, arg in (
             ("pair_open","nearby_open",None), ("pair_poll","nearby_poll",None),
             ("pair_close","nearby_close",None), ("pair_lookup","nearby_lookup","address"),

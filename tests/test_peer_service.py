@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from peer_service import open_service
+from peer_store import FORMAT
 from workbook import Workbook
 
 
@@ -34,7 +35,7 @@ class WorkbookSharingTest(unittest.TestCase):
         self.addCleanup(service.close)
         return service
 
-    def test_offline_changes_conflict_resolution_and_stop(self):
+    def test_offline_corrections_converge_and_unshare(self):
         day1, day2 = "2026-01-01 12:00:00", "2026-01-02 12:00:00"
         original = Workbook(self.folder/"Training.ods")
         original.save_observation(dict(id=13, timestamp=day1, value=4))
@@ -45,25 +46,34 @@ class WorkbookSharingTest(unittest.TestCase):
         self.assertEqual(self.phone.status(local.path)["current"]["pending"], 0)
         local.save_observation(dict(id=13, timestamp=day2, value=8))
         record = dict(local.observations[0])
-        local.save_observation(dict(record, value=5), original=record)
+        local.save_observation(dict(record, value=5, notes="strict reps"), original=record)
         self.assertGreater(self.phone.status(local.path)["current"]["pending"], 0)
         original.save_observation(dict(record, value=6), original=record)
         self.phone.sync_peer(self.host)
         current = self.desktop.status(original.path)["current"]
         self.assertTrue(current["last_sync"])
-        self.assertEqual(len(current["conflicts"]), 1)
-        conflict = current["conflicts"][0]
-        chosen = next(c for c in conflict["candidates"] if c["value"]["value"] == 5)
-        self.desktop.call("resolve", dict(id=shared["id"], conflict_id=conflict["id"], choice=chosen["id"]))
-        self.phone.sync_peer(self.host)
-        self.assertEqual(self.phone.status(local.path)["current"]["conflicts"], [])
+        self.assertNotIn("conflicts", current)
         self.assertEqual(original.reload().observations, local.reload().observations)
-        self.assertEqual([r["value"] for r in local.observations], [5, 8])
+        self.assertEqual([r["value"] for r in local.observations], [6, 8])
+        self.assertEqual(local.observations[0]["notes"], "strict reps")
+        self.desktop.sync_peer(self.phone.status()["peer_id"])
+        self.assertEqual(self.phone.status(local.path)["current"]["pending"], 0)
+        self.assertEqual(original.reload().observations, local.reload().observations)
         self.desktop.call("unshare", {"id": shared["id"]})
         with self.assertRaises(ValueError):
-            self.phone.node.remote(self.host, "snapshot", {"id": shared["id"]})
+            self.phone.node.remote(self.host, "snapshot", {"id": shared["id"], "format": FORMAT})
         self.assertTrue(original.path.exists())
         self.assertEqual(self.desktop.share(original.path)["id"], shared["id"])
+
+    def test_incompatible_peer_cannot_write_or_acknowledge(self):
+        book = Workbook(self.folder / "Training.ods")
+        shared = self.desktop.share(book.path)
+        for request in ({}, {"format": "unknown-future-format"}):
+            with self.assertRaisesRegex(ValueError, "Update Meat Pilot"):
+                self.phone.node.remote(self.host, "exchange", dict(request, id=shared["id"], journal={}))
+        self.assertIsNone(self.desktop.status(book.path)["current"]["last_sync"])
+        with self.assertRaisesRegex(ValueError, "Update Meat Pilot"):
+            self.phone.node.remote(self.host, "catalog", {})
 
     def test_same_file_name_two_distinct_datasets(self):
         a = Workbook(self.folder/"one"/"Fitness.ods")

@@ -73,7 +73,7 @@ jobs:
           done
           adb install -r -t android/build/outputs/apk/debug/*.apk
           adb install -r -t android/build/outputs/apk/androidTest/debug/*.apk
-          apk_package=dev.jimlewis.meatpilot
+          apk_package=dev.jimlewis.meatpilot.sync
           adb shell pm grant "$apk_package" android.permission.ACCESS_LOCAL_NETWORK
           adb forward tcp:47631 tcp:47631
           fixture_dir="$(mktemp -d)"
@@ -127,11 +127,11 @@ jobs:
       - name: Publish tested APK
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: android-2.2.${{ github.run_number }}-preview
+          TAG: android-2.3.${{ github.run_number }}-preview
         run: |
           assets=(preview/meat-pilot-android-preview.apk preview/SHA256SUMS.txt)
           if [[ -f preview/android-test-log.png ]]; then assets+=(preview/android-test-log.png); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Meat Pilot sharing for Android 17 - preview ${GITHUB_RUN_NUMBER}" \
-            --notes "Download meat-pilot-android-preview.apk on a 64-bit Android 17 device. Update desktop Meat Pilot from this repository. Open File > Device sync on your computer and Workbook > Device sync on Android. Pair once, share the desktop workbook, and join on the phone. Offline changes sync when the devices reconnect. This debug-signed sharing preview installs alongside the older preview." \
+            --title "Meat Pilot Sync for Android 17 - preview ${GITHUB_RUN_NUMBER}" \
+            --notes "Offline corrections now sync automatically. The latest change to each field wins, and independent changes to the result and notes both survive. If you used 2.2, sync it to your existing desktop first and turn off device sync in the old phone app. Then update desktop Meat Pilot, install the attached APK, open Meat Pilot Sync, pair, and join the same workbook. This build installs alongside the previous app so its files stay available. The Android 17 emulator and Linux interop tests exercise corrections in both directions, including a scheduled background sync." \
             "${assets[@]}"

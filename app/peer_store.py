@@ -1,118 +1,17 @@
-"""Replicate logical ODS records via an immutable, content-addressed revision DAG.
-
-The ODS supplies the editable values. The local SQLite journal stores ancestry,
-deletions and the last materialized values. No clocks or row numbers order edits.
-"""
+"""Durable edit clocks and automatic home-network replication of logical ODS values."""
 from __future__ import annotations
 
-from collections import defaultdict
 from contextlib import closing, contextmanager
-import hashlib
+from graphlib import TopologicalSorter
 import json
 from pathlib import Path
-import re
 import shutil
 import sqlite3
 import uuid
 
+from peer_clock import (FORMAT, SCHEMA, WHOLE, History, differences, digest, encode,
+                        event, event_map, fields, is_schema, schema_of)
 from workbook import Workbook, TEMPLATE
-
-FORMAT = "meat-pilot-peer-1"
-
-
-def encode(value):
-    return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"), ensure_ascii=True)
-
-
-def digest(value):
-    return hashlib.sha256(encode(value).encode("ascii")).hexdigest()
-
-
-def _event(key, value, parents, device):
-    change = dict(key=key, value=value, parents=sorted(parents), device=device)
-    return dict(id=digest(change), **change)
-
-
-def _frontier(events):
-    heads = defaultdict(set)
-    parents = set()
-    for rid, event in events.items():
-        heads[event["key"]].add(rid)
-        parents.update(event["parents"])
-    return {k: ids.difference(parents) for k, ids in heads.items()}
-
-
-def _is_uuid(s):
-    return isinstance(s, str) and re.fullmatch("[0-9a-f]{32}", s) is not None
-
-
-def _event_map(payload):
-    """Accept protocol data only. Never interpret formulas, filenames or Python."""
-    if not isinstance(payload, dict) or payload.get("format") != FORMAT or not _is_uuid(payload.get("dataset")):
-        raise ValueError("Unsupported synchronization journal.")
-    events = {}
-    incoming = payload.get("events")
-    if not isinstance(incoming, list):
-        raise ValueError("The journal must contain a list of changes.")
-    for item in incoming:
-        if not isinstance(item, dict) or set(item) != {"id", "key", "value", "parents", "device"}:
-            raise ValueError("Invalid change fields.")
-        key, parents = item["key"], item["parents"]
-        if not isinstance(key, str) or not (key.startswith(("model:", "test:", "log:")) or key in ("setting:model", "setting:cutoff")):
-            raise ValueError("Invalid record key.")
-        if not _is_uuid(item["device"]) or not isinstance(parents, list) or not all(isinstance(p, str) for p in parents):
-            raise ValueError("Invalid change ancestry.")
-        if parents != sorted(set(parents)) or _event(key, item["value"], parents, item["device"]) != item:
-            raise ValueError("Invalid change fingerprint.")
-        events[item["id"]] = item
-    for item in events.values():
-        if any(p not in events or events[p]["key"] != item["key"] for p in item["parents"]):
-            raise ValueError("An ancestor is missing or belongs to another record.")
-    return events
-
-
-def _snapshot_view(payload, events):
-    view = payload.get("view")
-    if not isinstance(view, dict):
-        raise ValueError("Missing logical workbook snapshot.")
-    observed = {}
-    for key, ids in view.items():
-        if not isinstance(ids, list) or not all(isinstance(rid, str) and rid in events and events[rid]["key"] == key for rid in ids):
-            raise ValueError("Invalid snapshot revision.")
-        if not ids:
-            continue
-        value = events[ids[0]]["value"]
-        if any(events[rid]["value"] != value for rid in ids):
-            raise ValueError("Ambiguous snapshot value.")
-        observed[key] = (value, sorted(set(ids)))
-    for key, ids in _frontier(events).items():
-        values = {encode(events[rid]["value"]) for rid in ids}
-        if len(values) == 1 and encode(observed.get(key, (None, []))[0]) not in values:
-            raise ValueError("Snapshot disagrees with its change history.")
-    records = {k: value for k, (value, _) in observed.items() if value is not None}
-    Workbook.validate_sync_records(records)
-    return records, observed
-
-
-def _heads_with_value(ids, events, value):
-    return sorted(rid for rid in ids if events[rid]["value"] == value)
-
-
-def _summarize(events, observed, dataset, device):
-    conflicts = []
-    for key, ids in sorted(_frontier(events).items()):
-        if len({encode(events[rid]["value"]) for rid in ids}) > 1:
-            local = observed.get(key, (None, []))[0]
-            candidates = [dict(id=rid, value=events[rid]["value"], device=events[rid]["device"],
-                               local=events[rid]["value"] == local) for rid in sorted(ids)]
-            label = key
-            if key.startswith("log:"):
-                _, metric_id, stamp = key.split(":", 2)
-                metric = observed.get("test:" + metric_id, (None, []))[0]
-                label = f"{(metric or {}).get('name', 'Test ' + metric_id)} · {stamp}"
-            conflicts.append(dict(id=key, label=label, candidates=candidates, local=local))
-    return dict(revision=digest(sorted(events)), count=len(events), dataset=dataset,
-                device_id=device, conflicts=conflicts)
 
 
 class PeerStore:
@@ -123,8 +22,10 @@ class PeerStore:
             self._schema(db)
             if not db.execute("SELECT 1 FROM identity").fetchone():
                 self._initialize(db, uuid.uuid4().hex)
-                self.book.refresh_if_changed()
-                self._capture(db, {}, {}, self.book.sync_records())
+            elif self._get(db, "view") is None:
+                self._upgrade(db)
+            self.book.enable_sync_edit_tracking()
+        self._refresh()
 
     @staticmethod
     def _state_file(path, state_path):
@@ -141,39 +42,172 @@ class PeerStore:
     @staticmethod
     def _schema(db):
         db.execute("CREATE TABLE IF NOT EXISTS identity (dataset TEXT NOT NULL, device TEXT NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS revisions (id TEXT PRIMARY KEY, event TEXT NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS observed (key TEXT PRIMARY KEY, value TEXT NOT NULL, heads TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS edit_events (id TEXT PRIMARY KEY, event TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS materialization (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS acknowledgments "
+                   "(key TEXT, field TEXT, stamp INTEGER NOT NULL, PRIMARY KEY(key,field))")
 
     def _initialize(self, db, dataset):
-        self._schema(db)
         db.execute("INSERT INTO identity VALUES (?,?)", (dataset, uuid.uuid4().hex))
+        self._set(db, "view", {})
 
     @staticmethod
-    def _remember(db, event):
-        db.execute("INSERT OR IGNORE INTO revisions VALUES (?,?)", (event["id"], encode(event)))
+    def _get(db, name):
+        row = db.execute("SELECT value FROM materialization WHERE name=?", (name,)).fetchone()
+        return json.loads(row[0]) if row else None
 
     @staticmethod
-    def _seen(db, key, value, heads):
-        db.execute("INSERT OR REPLACE INTO observed VALUES (?,?,?)", (key, encode(value), encode(sorted(heads))))
+    def _set(db, name, val):
+        db.execute("INSERT OR REPLACE INTO materialization VALUES (?,?)", (name, encode(val)))
+
+    @staticmethod
+    def _remember(db, items):
+        db.executemany("INSERT OR IGNORE INTO edit_events VALUES (?,?)",
+                       ((item["id"], encode(item)) for item in items))
 
     @staticmethod
     def _load(db):
-        events = {rid: json.loads(raw) for rid, raw in db.execute("SELECT id,event FROM revisions")}
-        observed = {k: (json.loads(v), json.loads(h)) for k, v, h in db.execute("SELECT key,value,heads FROM observed")}
-        return events, observed
+        return {rid: json.loads(raw) for rid, raw in db.execute("SELECT id,event FROM edit_events")}
+
+    def _upgrade(self, db):
+        """Convert local v1 history deterministically; the old journal has no edit times."""
+        old = {rid: json.loads(raw) for rid, raw in db.execute("SELECT id,event FROM revisions")}
+        observed = {k: json.loads(v) for k, v in db.execute("SELECT key,value FROM observed")
+                    if json.loads(v) is not None}
+        depth = {}
+        for rid in TopologicalSorter({rid: set(item["parents"]) for rid, item in old.items()}).static_order():
+            item = old[rid]
+            parents = item["parents"]
+            depth[rid] = 1 + max((depth[p] for p in parents), default=0)
+            before = old[parents[0]]["value"] if len(parents) == 1 else None
+            changed = differences(item["key"], before, item["value"])
+            if len(parents) != 1:
+                changed = {WHOLE, *fields(item["key"], item["value"])}
+            if changed:
+                clocks = {f: [0, depth[rid]] for f in changed}
+                self._remember(db, [event(item["key"], item["value"], clocks, item["device"])])
+        if observed:
+            dataset, = db.execute("SELECT dataset FROM identity").fetchone()
+            self._remember(db, [event(SCHEMA, schema_of(observed), {WHOLE: [0, 0]}, dataset)])
+        self._set(db, "view", observed)
+        if observed:
+            target = History(self._load(db)).project()
+            if target != observed:
+                self._set(db, "pending", dict(target=target, unseen=[]))
+
+    def _capture(self, db, history, before, records, times, receipts, fallback):
+        device, = db.execute("SELECT device FROM identity").fetchone()
+        # Preserve a real edit back to the old displayed value between network passes.
+        touched = {}
+        for (key, field), stamp in receipts.items():
+            touched.setdefault(key, set()).add(field)
+        additions = []
+        schema_clock = None
+        for key in sorted(records.keys() | before.keys() | touched.keys()):
+            prior, after = before.get(key), records.get(key)
+            changed = differences(key, prior, after)
+            writable = fields(key, after)
+            changed.update(f for f in touched.get(key, ()) if f in writable)
+            if not changed:
+                continue
+            clocks = {}
+            for field in changed:
+                stamp = times.get((key, field))
+                if not stamp and prior is None:
+                    stamp = times.get((key, WHOLE))
+                stamp = stamp or fallback
+                clocks[field] = history.next_clock(key, field, stamp, prior is None or after is None)
+            item = event(key, after, clocks, device)
+            additions.append(item)
+            if is_schema(key):
+                schema_clock = max(schema_clock or [0, 0], max(clocks.values()))
+        if schema_clock is not None:
+            additions.append(event(SCHEMA, schema_of(records), {WHOLE: schema_clock}, device))
+        self._remember(db, additions)
+        if receipts:
+            db.executemany("INSERT OR REPLACE INTO acknowledgments VALUES (?,?,?)",
+                           ((k, field, stamp) for (k, field), stamp in receipts.items()))
+        return additions
+
+    def _prepare(self, db, incoming):
+        self.book.refresh_if_changed()
+        records = self.book.sync_records()
+        times = self.book.sync_edit_times()
+        fallback = self.book.sync_fallback_time_ns()
+        baseline = self._get(db, "view")
+        plan = self._get(db, "pending")
+        ack = {(k, field): stamp for k, field, stamp in db.execute("SELECT key,field,stamp FROM acknowledgments")}
+        receipts = {k: stamp for k, stamp in times.items() if stamp > 0 and ack.get(k) != stamp}
+        if records == baseline and not (receipts or plan or incoming):
+            return 0
+        events = self._load(db)
+        visible = events
+        if plan:
+            # A crash may occur either side of the atomic ODS replacement. An
+            # already-materialized projection must not be stamped as a new edit.
+            if records == plan["target"]:
+                baseline = plan["target"]
+            elif records == baseline:
+                visible = {rid: item for rid, item in events.items() if rid not in plan["unseen"]}
+            else:
+                # Another writer edited after interruption. Use the durable
+                # field receipts and project-matching fields to avoid echoing
+                # values that arrived in the interrupted sync.
+                baseline = self._recover_baseline(baseline, plan["target"], records)
+        added = self._capture(db, History(visible), baseline, records, times, receipts, fallback)
+        events.update((item["id"], item) for item in added)
+        unseen = set(events) - set(visible) - {item["id"] for item in added}
+        unseen.update(incoming.keys() - events.keys())
+        self._remember(db, (item for rid, item in incoming.items() if rid not in events))
+        events.update(incoming)
+        target = History(events).project()
+        self._set(db, "view", records)
+        self._set(db, "pending", dict(target=target, unseen=sorted(unseen)) if records != target else None)
+        return sum(records.get(k) != target.get(k) for k in records.keys() | target.keys())
+
+    @staticmethod
+    def _recover_baseline(previous, target, actual):
+        result = dict(previous)
+        for key in previous.keys() | target.keys():
+            current, landed = actual.get(key), target.get(key)
+            if current == landed:
+                if landed is None:
+                    result.pop(key, None)
+                else:
+                    result[key] = landed
+            elif key.startswith(("log:", "test:")) and landed and current:
+                row = dict(previous.get(key) or landed)
+                for field in fields(key, landed):
+                    if current[field] == landed[field]:
+                        row[field] = landed[field]
+                result[key] = row
+        return result
+
+    def _refresh(self, incoming=None, dataset=None):
+        with self._transaction() as db:
+            if dataset is not None and dataset != db.execute("SELECT dataset FROM identity").fetchone()[0]:
+                raise ValueError("This journal belongs to a different workbook collection.")
+            applied = self._prepare(db, incoming or {})
+        # Commit received clocks and the materialization intent *before* saving
+        # the ODS. A failed save or acknowledgement is recoverable on reopening.
+        with self._transaction() as db:
+            plan = self._get(db, "pending")
+            if plan:
+                self.book.apply_sync_records(self._get(db, "view"), plan["target"])
+                self._set(db, "view", plan["target"])
+                self._set(db, "pending", None)
+        return applied
 
     @classmethod
     def join(cls, path, state_path, payload):
-        """Create a new local workbook from validated values and assign its own writer ID."""
         path = Path(path).expanduser().resolve()
         if path.suffix.lower() != ".ods":
             raise ValueError("Select a new .ods file.")
         state = cls._state_file(path, state_path)
-        events = _event_map(payload)
-        records, observed = _snapshot_view(payload, events)
+        events = event_map(payload)
+        target = History(events).project()
         path.parent.mkdir(parents=True, exist_ok=True)
         state.parent.mkdir(parents=True, exist_ok=True)
-        # Reserve only new files. Failed enrollment must never remove a prior workbook.
         with state.open("xb"):
             pass
         created = False
@@ -181,16 +215,15 @@ class PeerStore:
             with path.open("xb") as dest, TEMPLATE.open("rb") as src:
                 created = True
                 shutil.copyfileobj(src, dest)
-            book = Workbook(path)
-            book.apply_sync_records(book.sync_records(), records)
             store = cls.__new__(cls)
-            store.book, store.state_path = book, state
+            store.book, store.state_path = Workbook(path), state
+            store.book.apply_sync_records(store.book.sync_records(), target)
             with store._transaction() as db:
+                store._schema(db)
                 store._initialize(db, payload["dataset"])
-                for item in events.values():
-                    store._remember(db, item)
-                for key, (value, ids) in observed.items():
-                    store._seen(db, key, value, ids)
+                store._remember(db, events.values())
+                store._set(db, "view", target)
+            store.book.enable_sync_edit_tracking()
             return store
         except BaseException:
             if created:
@@ -198,151 +231,24 @@ class PeerStore:
             state.unlink(missing_ok=True)
             raise
 
-    def _capture(self, db, events, observed, records):
-        """Detect app and Calc edits, including removals since the last materialization."""
-        heads = _frontier(events)
-        _, device = db.execute("SELECT dataset,device FROM identity").fetchone()
-        for key in records.keys() | observed.keys():
-            before, parents = observed.get(key, (None, []))
-            after = records.get(key)
-            if before == after:
-                continue
-            # A crash can follow an atomic ODS save and precede its SQLite acknowledgement.
-            matching = _heads_with_value(heads.get(key, ()), events, after)
-            if not matching:
-                item = _event(key, after, parents, device)
-                self._remember(db, item)
-                events[item["id"]] = item
-                matching = [item["id"]]
-            self._seen(db, key, after, matching)
-            observed[key] = (after, matching)
-
-    @staticmethod
-    def _projection(events, records):
-        target = dict(records)
-        for key, ids in _frontier(events).items():
-            if len({encode(events[rid]["value"]) for rid in ids}) != 1:
-                continue  # Keep each peer's own value pending an explicit choice.
-            value = events[next(iter(ids))]["value"]
-            if value is None:
-                target.pop(key, None)
-            else:
-                target[key] = value
-        return target
-
-    def _consistent_projection(self, db, events, observed, records):
-        """Surface cross-record conflicts, e.g. deleting a test a peer started using."""
-        target = self._projection(events, records)
-        if target == records:
-            return target
-        try:
-            self.book.validate_sync_records(target)
-            return target
-        except (ValueError, KeyError, TypeError):
-            pass
-
-        # Both branches were valid alone. Preserve a valid workbook and try each
-        # independently applicable remote change, deferring dependent rows until a
-        # later pass. Unapplicable changes become explicit multi-value conflicts.
-        pending = {k for k in records.keys() | target.keys() if records.get(k) != target.get(k)}
-        valid = dict(records)
-        while pending:
-            progress = False
-            for key in sorted(pending):
-                proposed = dict(valid)
-                if key in target:
-                    proposed[key] = target[key]
-                else:
-                    proposed.pop(key, None)
-                try:
-                    self.book.validate_sync_records(proposed)
-                except (ValueError, KeyError, TypeError):
-                    continue
-                valid = proposed
-                pending.remove(key)
-                progress = True
-            if not progress:
-                break
-
-        _, device = db.execute("SELECT dataset,device FROM identity").fetchone()
-        for key in pending:
-            value, parents = observed.get(key, (None, []))
-            item = _event(key, value, parents, device)
-            self._remember(db, item)
-            events[item["id"]] = item
-            self._seen(db, key, value, [item["id"]])
-            observed[key] = (value, [item["id"]])
-        return valid
-
-    def _refresh(self):
-        # Journal incoming events before attempting to update the workbook. Once the
-        # ODS lands, matching heads allow recovery even if this transaction rolls back.
+    def _status(self):
         with self._transaction() as db:
-            events, observed = self._load(db)
-            self.book.refresh_if_changed()
-            records = self.book.sync_records()
-            self._capture(db, events, observed, records)
-            target = self._consistent_projection(db, events, observed, records)
-            applied = sum(records.get(k) != target.get(k) for k in records.keys() | target.keys())
-            if applied:
-                self.book.apply_sync_records(records, target)
-            for key, ids in _frontier(events).items():
-                value = target.get(key)
-                matches = _heads_with_value(ids, events, value)
-                if matches and observed.get(key) != (value, matches):
-                    self._seen(db, key, value, matches)
-            return applied
+            dataset, device = db.execute("SELECT dataset,device FROM identity").fetchone()
+            ids = [row[0] for row in db.execute("SELECT id FROM edit_events ORDER BY id")]
+            return dict(revision=digest(ids), count=len(ids), dataset=dataset, device_id=device)
 
     def status(self):
         self._refresh()
-        with self._transaction() as db:
-            events, observed = self._load(db)
-            return _summarize(events, observed, *db.execute("SELECT dataset,device FROM identity").fetchone())
+        return self._status()
 
     def export(self):
         self._refresh()
         with self._transaction() as db:
-            events, observed = self._load(db)
             dataset, = db.execute("SELECT dataset FROM identity").fetchone()
-            return dict(format=FORMAT, dataset=dataset, events=[events[k] for k in sorted(events)],
-                        view={key: ids for key, (_, ids) in observed.items()})
+            events = [json.loads(row[0]) for row in db.execute("SELECT event FROM edit_events ORDER BY id")]
+            return dict(format=FORMAT, dataset=dataset, events=events)
 
     def merge(self, payload):
-        incoming = _event_map(payload)
-        _snapshot_view(payload, incoming)
-        self._refresh()
-        with self._transaction() as db:
-            dataset, = db.execute("SELECT dataset FROM identity").fetchone()
-            if payload["dataset"] != dataset:
-                raise ValueError("This journal belongs to a different workbook collection.")
-            events, observed = self._load(db)
-            events.update(incoming)
-            self.book.refresh_if_changed()
-            records = self.book.sync_records()
-            self._capture(db, events, observed, records)
-            self._consistent_projection(db, events, observed, records)
-            for item in incoming.values():
-                self._remember(db, item)
-        applied = self._refresh()
-        return dict(applied=applied, **self.status())
-
-    def resolve(self, conflict_id, choice):
-        self._refresh()
-        with self._transaction() as db:
-            events, observed = self._load(db)
-            ids = _frontier(events).get(conflict_id, set())
-            if len({encode(events[rid]["value"]) for rid in ids}) < 2:
-                raise ValueError("This conflict has already been resolved or changed.")
-            if choice == "local":
-                value = observed.get(conflict_id, (None, []))[0]
-            elif choice in ids:
-                value = events[choice]["value"]
-            else:
-                raise ValueError("Select one of the current conflict candidates.")
-            _, device = db.execute("SELECT dataset,device FROM identity").fetchone()
-            item = _event(conflict_id, value, ids, device)
-            events[item["id"]] = item
-            self.book.refresh_if_changed()
-            self.book.validate_sync_records(self._projection(events, self.book.sync_records()))
-            self._remember(db, item)
-        return self.status()
+        incoming = event_map(payload)
+        applied = self._refresh(incoming, payload["dataset"])
+        return dict(applied=applied, **self._status())

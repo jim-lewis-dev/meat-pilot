@@ -48,13 +48,20 @@ def exchange(path):
     check.assertIsNotNone(doc, "Calc did not open the isolated workbook within 55 seconds")
 
     book = Workbook(path)
+    book.enable_sync_edit_tracking()
     sheet = doc.Sheets.getByName("Log")
     cell = sheet.getCellByPosition(2, 6)
     check.assertEqual(book.observations[0]["value"], 900)
+    changed_after = time.time_ns()
     cell.Value = 820
     check.assertTrue(doc.isModified())
     check.assertTrue(book.refresh_if_changed())
     record = book.observations[0]
+    field = ("log:1:" + START, "value")
+    observed_at = book.sync_edit_times()[field]
+    check.assertTrue(changed_after <= observed_at <= time.time_ns())
+    book.refresh_if_changed()
+    check.assertEqual(book.sync_edit_times()[field], observed_at)
     check.assertEqual(record["value"], 820, "The app should see the unsaved Calc edit")
     book.save_observation(dict(record, timestamp=END, value=420.25, notes="shared"), original=record)
     check.assertEqual(cell.Value, 420.25, "The already-open Calc cell should reflect the app edit")

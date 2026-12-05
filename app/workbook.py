@@ -1,4 +1,4 @@
-"""Meat Pilot storage: one native OpenDocument workbook, no database sidecar."""
+"""Meat Pilot storage: one native OpenDocument workbook."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -9,7 +9,9 @@ from tempfile import NamedTemporaryFile
 import json
 import os
 import shutil
+import time
 
+from edit_clock import EditClock
 import live_calc
 import model
 import ods_layout as ods
@@ -99,6 +101,7 @@ class Workbook:
         if self.path.suffix.lower() != ".ods":
             raise ValueError("Select a native .ods workbook.")
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._edit_clock = EditClock(self.path)
         if not self.path.exists():
             with _write_lock(self.path):
                 if not self.path.exists():
@@ -173,17 +176,45 @@ class Workbook:
         self._stamp = initial
         self._was_live = live is not None
 
+    def _observe(self, live, edit_time=None, *, enable=False):
+        self._fallback_ns = (time.time_ns() if getattr(live, "modified", False)
+                             else self._stamp[0])
+        self._sync_times = self._edit_clock.observe(
+            self._logical_records(), self._fallback_ns if edit_time is None else edit_time,
+            enable=enable, partial=len(self._log) != len(self._records))
+
+    def _reload(self, edit_time=None):
+        live = live_calc.live_read(self.path, SHEETS)
+        self._read(live)
+        self._observe(live, edit_time)
+
     def reload(self):
-        self._read(live_calc.live_read(self.path, SHEETS))
+        with _write_lock(self.path):
+            self._reload()
         return self
 
+    def enable_sync_edit_tracking(self):
+        """Start tracking at enrollment; an already-shared workbook keeps its history."""
+        with _write_lock(self.path):
+            live = live_calc.live_read(self.path, SHEETS)
+            self._read(live)
+            self._observe(live, None if self._edit_clock.path.exists() else 0, enable=True)
+
+    def sync_fallback_time_ns(self):
+        return self._fallback_ns
+
+    def sync_edit_times(self):
+        return dict(self._sync_times)
+
     def refresh_if_changed(self):
-        live = live_calc.live_read(self.path, SHEETS)
-        if live is None and not self._was_live and self._stamp == _stamp(self.path):
-            return False
-        old = self._state()
-        self._read(live)
-        return old != self._state()
+        with _write_lock(self.path):
+            live = live_calc.live_read(self.path, SHEETS)
+            if live is None and not self._was_live and self._stamp == _stamp(self.path):
+                return False
+            old = self._state()
+            self._read(live)
+            self._observe(live)
+            return old != self._state()
 
     def _next_row(self):
         r = max(self._log, default=FIRST-1) + 1
@@ -209,11 +240,11 @@ class Workbook:
         finally:
             tmp.unlink(missing_ok=True)
 
-    def _values(self, changes):
+    def _values(self, changes, *, from_peer=False):
         if not changes:
             return
         if live_calc.live_write(self.path, changes):
-            self.reload()
+            self._reload(0 if from_peer else time.time_ns())
             return
         if self._was_live:
             # Calc may just have closed. Reopen the on-disk state before retrying a mutation.
@@ -249,34 +280,48 @@ class Workbook:
                         if not item.hasAttribute("table:formula") and ods.get_value(item) is None:
                             ods.set_value(item, formula, formula=True)
         self._publish(doc, initial)
-        self.reload()
+        self._reload(0 if from_peer else time.time_ns())
 
     @staticmethod
     def _row_changes(r, record):
         return [("Log", r, c, record.get(k)) for c, k in enumerate(FIELDS, 1)]
 
     def _original(self, original):
-        if isinstance(original, dict):
-            old = model.normalize_observation(self.catalog, original)
-            key = _key(old)
-            if self._records.get(key) != old:
-                raise ValueError("This observation changed since it was opened. Refresh and retry.")
-        else:
-            key = tuple(original)
-            if key not in self._keys:
+        old = model.normalize_observation(self.catalog, original) if isinstance(original, dict) else None
+        key = _key(old) if old is not None else tuple(original)
+        current = self._records.get(key)
+        if not self._edit_clock.shared():
+            if current is None:
                 raise ValueError("The observation no longer exists. Refresh and retry.")
-        return key
+            if old is not None and old != current:
+                raise ValueError("This observation changed since it was opened. Refresh and retry.")
+        return key, old, current
 
     def save_observation(self, record, original=None):
         with _write_lock(self.path):
-            self.reload()
+            self._reload()
             item = model.normalize_observation(self.catalog, record)
             key = _key(item)
             if original is not None:
-                old_key = self._original(original)
+                old_key, old, current = self._original(original)
                 if key != old_key and key in self._keys:
                     raise ValueError("Another observation already has this timestamp and test ID.")
-                r = self._keys[old_key]
+                if old is not None and old != current:
+                    # The form only owns what its user actually changed while it was open.
+                    if item == old:
+                        return current
+                    if current is not None:
+                        changes = {k: v for k, v in item.items() if old[k] != v}
+                        merged = dict(current, **changes)
+                        try:
+                            item = model.normalize_observation(self.catalog, merged)
+                        except ValueError:
+                            # A pull-up result and its optional pair of assistance fields
+                            # must describe one valid attempt even across concurrent edits.
+                            for field in ("value", "body_weight", "assistance"):
+                                merged[field] = item[field]
+                            item = model.normalize_observation(self.catalog, merged)
+                r = self._keys[old_key] if current is not None else self._next_row()
             else:
                 if key in self._keys:
                     raise ValueError("This timestamp and test ID already exist. Edit the existing observation.")
@@ -286,13 +331,14 @@ class Workbook:
 
     def delete_observation(self, record):
         with _write_lock(self.path):
-            self.reload()
-            r = self._keys[self._original(record)]
-            self._values(self._row_changes(r, {}))
+            self._reload()
+            key, _, current = self._original(record)
+            if current is not None:
+                self._values(self._row_changes(self._keys[key], {}))
 
     def add_many(self, records):
         with _write_lock(self.path):
-            self.reload()
+            self._reload()
             changes, seen = [], dict(self._records)
             r = self._next_row()
             for rec in records:
@@ -312,7 +358,7 @@ class Workbook:
 
     def select_model(self, version_id):
         with _write_lock(self.path):
-            self.reload()
+            self._reload()
             if version_id not in {v["id"] for v in self.models}:
                 raise ValueError(f"Unknown scoring version {version_id}.")
             if version_id != self.selected_model:
@@ -320,15 +366,16 @@ class Workbook:
 
     def set_cutoff(self, value):
         with _write_lock(self.path):
-            self.reload()
+            self._reload()
             value = None if value in (None, "") else model.normalize_timestamp(value)
             if self.cutoff != value:
                 self._values([("Scorecard", 6, 2, value)])
 
     def _structure(self, additions, version=None):
         with _write_lock(self.path):
-            live_calc.live_save(self.path)
-            self.reload()
+            self._reload()
+            if live_calc.live_save(self.path):
+                self._reload()
             initial = self._stamp
             catalog = list(self.catalog)
             for metric in additions or []:
@@ -359,7 +406,7 @@ class Workbook:
                     n += 1
                 ods.write_model(doc, version, catalog, self._models_end + 1, f"Scores{n}")
             self._publish(doc, initial, structural=True)
-            self.reload()
+            self._reload(time.time_ns())
 
     def add_tests(self, catalog_additions):
         self._structure(catalog_additions)
@@ -371,6 +418,9 @@ class Workbook:
         """Return the editable, logical workbook contents, independent of Calc row order."""
         if len(self._log) != len(self._records):
             raise ValueError("Finish or clear the partially filled Log row before synchronizing.")
+        return self._logical_records()
+
+    def _logical_records(self):
         records = {f"test:{m['id']}": m for m in self.catalog}
         records.update({f"model:{v['id']}": v for v in self.models})
         records.update({f"log:{r['id']}:{r['timestamp']}": r for r in self.observations})
@@ -413,11 +463,12 @@ class Workbook:
             return
         structural = any(k.startswith(("test:", "model:")) for k in changed)
         with _write_lock(self.path):
-            if structural:
-                live_calc.live_save(self.path)
-            self.reload()
+            self._reload()
+            if structural and live_calc.live_save(self.path):
+                self._reload()
             if self.sync_records() != expected:
                 raise RuntimeError("The workbook changed during sync. Retry to include the edit.")
+            self._edit_clock.prepare_peer(expected, target)
             next_row = max(self._log, default=FIRST-1) + 1
             edits = []
             for key in sorted(changed):
@@ -435,7 +486,7 @@ class Workbook:
                 elif key.startswith("setting:"):
                     edits.append(("Scorecard", 5 if key == "setting:model" else 6, 2, value))
             if not structural:
-                self._values(edits)
+                self._values(edits, from_peer=True)
                 return
 
             # Rebuild only the calculated sheets affected by a definition change.
@@ -492,4 +543,4 @@ class Workbook:
                     for j, formula in enumerate(ods.log_formulas(r), 7):
                         ods.put(tabs[tab], r, j, formula, formula=True)
             self._publish(doc, initial, structural=True)
-            self.reload()
+            self._reload(0)

@@ -121,12 +121,16 @@ def _timestamp(days, origin):
     return (origin + timedelta(seconds=round(days * 86400))).strftime("%Y-%m-%d %H:%M:%S")
 
 
+class _LiveSheets(dict):
+    """Cell data and whether the live document contains unsaved changes."""
+
+
 def live_read(path, sheets=None):
     doc = _document(path)
     if doc is None:
         return None
     try:
-        result = {}
+        result = _LiveSheets()
         origin = _origin(doc)
         for name in (sheets or ("Log", "Catalog", "Models", "Scorecard")):
             sheet = doc.Sheets.getByName(name)
@@ -149,6 +153,7 @@ def live_read(path, sheets=None):
             if name == "Scorecard" and isinstance(rows[5][1], (float, int)):
                 rows[5][1] = _timestamp(rows[5][1], origin)
             result[name] = rows
+        result.modified = doc.isModified()
         return result
     except Exception as exc:
         raise LiveCalcError(f"Could not read measurements from the open workbook: {exc}") from exc

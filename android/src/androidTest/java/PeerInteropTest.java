@@ -40,14 +40,25 @@ public class PeerInteropTest {
         assertTrue(reply.optString("error"), reply.getBoolean("ok"));
         return reply.getJSONObject("data");
     }
-    private boolean has(String timestamp, int value) throws Exception {
+    private JSONObject observation(String timestamp) throws Exception {
         JSONArray rows = state().getJSONArray("observations");
         for (int i=0; i<rows.length(); i++) {
             JSONObject row = rows.getJSONObject(i);
-            if (row.getInt("id")==13 && timestamp.equals(row.getString("timestamp"))
-                    && row.getDouble("value")==value) return true;
+            if (row.getInt("id")==13 && timestamp.equals(row.getString("timestamp"))) return row;
         }
-        return false;
+        return null;
+    }
+    private boolean has(String timestamp, int value) throws Exception {
+        JSONObject row = observation(timestamp);
+        return row != null && row.getDouble("value") == value;
+    }
+    private void correct(String timestamp, int value) throws Exception {
+        JSONObject original = observation(timestamp);
+        assertNotNull(original);
+        JSONObject revised = new JSONObject(original.toString()).put("value", value);
+        JSONObject result = store.call("save", new JSONObject().put("record", revised)
+                .put("original", original).toString());
+        assertTrue(result.optString("error"), result.getBoolean("ok"));
     }
     private void save(String timestamp, int value) throws Exception {
         JSONObject row = new JSONObject().put("id",13).put("timestamp",timestamp).put("value",value);
@@ -117,6 +128,7 @@ public class PeerInteropTest {
             mark("joined", "yes");
             until("Desktop listener should stop before logging the gym result", () -> marker("offline").isFile());
 
+            correct(BASELINE, 8);
             save(GYM, 12);
             assertTrue(has(GYM, 12));
             mark("gym", "yes");
@@ -128,7 +140,8 @@ public class PeerInteropTest {
                     () -> marker("desktop-verified").isFile());
             assertEquals(3, state().getJSONArray("observations").length());
             assertTrue(has(GYM, 12));
-            assertTrue(has(BASELINE, 3));
+            assertTrue(has(BASELINE, 8));
+            assertEquals("Desktop note", observation(BASELINE).getString("notes"));
             // Isolate the scheduled periodic job from the foreground sync and the one-shot
             // created at join. The Linux fixture will force the real job once both edits exist.
             JobScheduler jobs = context.getSystemService(JobScheduler.class);
@@ -138,21 +151,23 @@ public class PeerInteropTest {
             JSONObject stopped = (JSONObject) act("status", new JSONObject());
             assertTrue(stopped.getBoolean("enabled"));
             assertFalse("Foreground node must be closed before these edits", stopped.getBoolean("running"));
+            correct(GYM, 10);
             save(BACKGROUND_PHONE, 7);
             assertTrue(has(BACKGROUND_PHONE, 7));
             assertFalse(has(BACKGROUND_HOME, 9));
-            mark("background-ready", "yes");
+            mark("background-ready", Long.toString(System.currentTimeMillis()));
             until("Android's background job should receive the new desktop result", () -> has(BACKGROUND_HOME, 9));
             until("Linux must persist the new phone result",
                     () -> marker("background-desktop-verified").isFile());
             assertEquals(5, state().getJSONArray("observations").length());
-            assertTrue(has(BASELINE, 3));
-            assertTrue(has(GYM, 12));
+            assertTrue(has(BASELINE, 8));
+            assertEquals("Desktop note", observation(BASELINE).getString("notes"));
+            assertTrue("Later desktop correction should win in the background", has(GYM, 14));
             assertTrue(has(HOME, 6));
             assertTrue(has(BACKGROUND_PHONE, 7));
             assertTrue(has(BACKGROUND_HOME, 9));
-            assertFalse("The job must release its listener",
-                    ((JSONObject) act("status", new JSONObject())).getBoolean("running"));
+            until("The job must release its listener", () ->
+                    !((JSONObject) act("status", new JSONObject())).getBoolean("running"));
             mark("verified", "yes");
         } finally {
             try { act("disable", new JSONObject()); }

@@ -38,7 +38,7 @@
   }
   const notices = {share:"Workbook shared with your paired devices.", join:"Opened the shared workbook on this phone.",
     open:"Opened the phone workbook.",open_copy:"Opened the phone workbook.",forget:"Device forgotten.",unshare:"Sharing stopped. This phone still has its workbook.",
-    resolve:"Saved your conflict choice.",disable:"Device sync is off."};
+    disable:"Device sync is off."};
   async function run(action, args = {}, quiet = false) {
     if (!panel || busy) return;
     const here = panel;
@@ -62,7 +62,7 @@
       else {
         if (action === "join" || action === "share" || action === "forget") available = null;
         message = notices[action] || "";
-        if (["sync","resolve","join","open","open_copy","share"].includes(action)) window.MP.refresh();
+        if (["sync","join","open","open_copy","share"].includes(action)) window.MP.refresh();
       }
       if (action === "sync" && !message) message = Object.keys(result?.peer_errors || {}).length ? "A device could not be reached. This phone keeps its edits." : "Sync check complete.";
       if (action !== "status" && action !== "enable" && action !== "disable" && !(action === "pair_poll" && pairing)) {
@@ -111,16 +111,6 @@
           if (Number.isFinite(current.pending)) currentNodes.push(small(current.pending+" pending change"+(current.pending===1?"":"s")));
           else currentNodes.push(small("Pending changes appear after another device joins."));
           currentNodes.push(row(action("Sync now","sync",{},"primary"),confirm("Stop sharing","unshare",{id:current.id},"unshare")));
-          for (const conflict of current.conflicts || []) {
-            const choices = conflict.candidates.map(c => {
-              const val = c.value;
-              const display = val === null ? "Deleted" : typeof val !== "object" ? String(val) :
-                Object.entries(val).filter(([,v]) => v !== null && v !== "").map(([k,v]) => k+" "+(typeof v === "object" ? JSON.stringify(v) : v)).join(" · ");
-              return el("div",{class:"peer-choice"},small(c.device || "Device"),el("p",{},display),
-                action("Use this version","resolve",{id:current.id,conflict_id:conflict.id,choice:c.id}));
-            });
-            currentNodes.push(block("Choose a version · "+conflict.label,...choices));
-          }
         } else {
           if (status.external) currentNodes.push(small("Sharing creates a phone copy of this ODS and opens it for logging. The document you selected stays as a snapshot."));
           else currentNodes.push(small("Share this workbook with devices you have paired."));
