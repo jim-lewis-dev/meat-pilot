@@ -41,7 +41,14 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           image='system-images;android-37.2;google_apis_ps16k;x86_64'
           sdkmanager "emulator" "platform-tools" "$image"
-          printf 'no\n' | avdmanager create avd --force --name meat17 --package "$image" --device pixel_6
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/meat-pilot-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd="$ANDROID_AVD_HOME/meat17.avd"
+          printf 'no\n' | avdmanager create avd --force --name meat17 --path "$avd" --package "$image" --device pixel_6
+          test -s "$avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-37.2\n' "$avd" > "$ANDROID_AVD_HOME/meat17.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          df -h "$avd"
           mkdir -p preview
           export ANDROID_SERIAL=emulator-5554
           "$ANDROID_HOME/emulator/emulator" -avd meat17 -port 5554 -no-window -no-audio -no-boot-anim \
