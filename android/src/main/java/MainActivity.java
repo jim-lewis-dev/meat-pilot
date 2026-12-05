@@ -4,14 +4,19 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import androidx.webkit.WebViewAssetLoader;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -28,6 +33,7 @@ public final class MainActivity extends Activity {
     private static final int READ=Intent.FLAG_GRANT_READ_URI_PERMISSION, WRITE=Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
     private volatile DocumentStore store;
+    private FrameLayout content;
     private WebView web;
     private boolean ready;
     private String exportId="";
@@ -40,10 +46,24 @@ public final class MainActivity extends Activity {
             String source = saved.getString("legacy");
             if (source != null) migrateSource = Uri.parse(source);
         }
+        content = new FrameLayout(this);
+        content.setBackgroundColor(Color.rgb(244, 244, 237));
+        content.setOnApplyWindowInsetsListener((view, insets) -> {
+            Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
+                | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        setContentView(content);
+        int darkIcons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        getWindow().getInsetsController().setSystemBarsAppearance(darkIcons, darkIcons);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         TextView splash = new TextView(this);
         splash.setText("Opening Meat Pilot…");
         splash.setGravity(android.view.Gravity.CENTER);
-        setContentView(splash);
+        content.addView(splash);
         files.execute(() -> {
             try {
                 if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
@@ -80,14 +100,8 @@ public final class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "MeatPilot");
-        setContentView(web);
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
-            web.setOnApplyWindowInsetsListener((v, insets) -> {
-                android.graphics.Insets i = insets.getInsets(android.view.WindowInsets.Type.systemBars()
-                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom); return insets;
-            });
-        }
+        content.removeAllViews();
+        content.addView(web);
         web.loadUrl(START_PAGE);
     }
     @Override public void onResume() { super.onResume(); if (ready) refresh(); }
@@ -184,15 +198,19 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override public void onBackPressed() {
-        if (!ready) { super.onBackPressed(); return; }
+    private void handleBack() {
+        if (!ready) { finish(); return; }
         web.evaluateJavascript("Boolean(window.meatPilotBack && window.meatPilotBack())", handled -> {
             if (!"true".equals(handled)) finish();
         });
     }
     @Override public void onDestroy() {
         ready=false;
-        if (web != null) { web.removeJavascriptInterface("MeatPilot"); web.destroy(); }
+        if (web != null) {
+            content.removeView(web);
+            web.removeJavascriptInterface("MeatPilot");
+            web.destroy();
+        }
         files.shutdown();
         super.onDestroy();
     }
