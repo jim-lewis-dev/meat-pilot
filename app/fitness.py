@@ -481,7 +481,17 @@ class FitnessApp:
         label(search,"Find",9,MUTED).pack(side="left",padx=(0,7))
         ttk.Entry(search,textvariable=self.search).pack(side="left",expand=True,fill="x")
         self.search.trace_add("write",lambda *_:self.filter_tests())
-        f,self.test_list=tree(side,[("name","Test",180,"w"),("latest","Latest result",90,"e")])
+        heading_font = font.Font(font=self.style.lookup("Fit.Treeview.Heading", "font"))
+        result_width = heading_font.measure("Latest Result") + 22
+        score_width = heading_font.measure("Latest Score") + 22
+        f, self.test_list = tree(side, [
+            ("name", "Test", 165, "w"),
+            ("latest", "Latest Result", result_width, "e"),
+            ("score", "Latest Score", score_width, "e")
+        ])
+        self.test_list.column("latest", minwidth=result_width)
+        self.test_list.column("score", minwidth=score_width)
+        p.columnconfigure(0, minsize=result_width + score_width + 100)
         f.grid(row=2,column=0,sticky="nsew",padx=7,pady=(0,7));self.test_list.bind("<<TreeviewSelect>>",self.select_test)
         editor=panel(p);editor.grid(row=0,column=1,sticky="nsew",padx=(5,0))
         editor.columnconfigure(0,weight=1);editor.rowconfigure(8,weight=1)
@@ -527,7 +537,13 @@ class FitnessApp:
         tests=self.visible_tests()
         latest={r["id"]:r for r in sorted(self.observations(),key=lambda r:r["timestamp"])}
         self.busy=True
-        table_rows(self.test_list,[(m["id"],(m["name"],metric_value(m,latest[m["id"]]["value"]) if m["id"] in latest else "")) for m in tests])
+        rows = []
+        for metric in tests:
+            current = latest.get(metric["id"])
+            result = metric_value(metric, current["value"]) if current else ""
+            score = points(self.grade(self.version, current)) if current else ""
+            rows.append((metric["id"], (metric["name"], result, score)))
+        table_rows(self.test_list, rows)
         if self.mid not in [m["id"] for m in tests]:self.mid=tests[0]["id"] if tests else None
         if self.mid is not None:
             self.test_list.selection_set(str(self.mid));self.test_list.see(str(self.mid))

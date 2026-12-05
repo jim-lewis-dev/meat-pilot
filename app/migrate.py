@@ -6,10 +6,11 @@ from datetime import date, timedelta
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import shutil
-import sqlite3
 import subprocess
+import sqlite3
 import tempfile
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
@@ -115,16 +116,20 @@ def _read_log(path):
     if sheet is None:
         raise ValueError("This workbook has no Log sheet.")
     rows = {number: _values(row) for number, row in _input_rows(sheet).items()}
+    null_date = xml.find(".//table:null-date", NS)
+    origin = date.fromisoformat(null_date.get(TABLE + "date-value")) if null_date is not None else date(1899, 12, 30)
+    return _records_from_rows(rows, origin)
+
+
+def _records_from_rows(rows, origin):
     names = _legacy_names()
     for number, (label, unit) in enumerate(names, 9):
         row = rows.get(number, {})
         if row.get(2, ("", ""))[1] != label or row.get(3, ("", ""))[1] != unit:
             raise ValueError(f"Unexpected Log layout at row {number}. Expected {label} ({unit}).")
-    null_date = xml.find(".//table:null-date", NS)
-    origin = date.fromisoformat(null_date.get(TABLE + "date-value")) if null_date is not None else date(1899, 12, 30)
     dates = {}
     used_dates = set()
-    for col, (kind, raw) in rows[8].items():
+    for col, (kind, raw) in rows.get(8, {}).items():
         if col < FIRST_COLUMN:
             continue
         try:
@@ -160,6 +165,73 @@ def _read_log(path):
             raise ValueError(f"{day} has assistance data without a zero strict pull-up entry.")
         entry.update(extra)
     return list(records.values())
+
+
+def _read_xlsx(path):
+    """Read the legacy Excel measurement grid on platforms where Calc is unavailable."""
+    with ZipFile(path) as archive:
+        workbook = ET.fromstring(archive.read("xl/workbook.xml"))
+        ns = workbook.tag.rsplit("}", 1)[0] + "}"
+        relationships = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        internal = {}
+        strings_file = None
+        for rel in relationships:
+            if rel.get("TargetMode") == "External":
+                continue
+            target = rel.get("Target", "")
+            target = target.lstrip("/") if target.startswith("/") else posixpath.normpath(posixpath.join("xl", target))
+            internal[rel.get("Id")] = target
+            if rel.get("Type", "").endswith("/sharedStrings"):
+                strings_file = target
+        sheets = workbook.find(ns + "sheets")
+        sheet = next((s for s in sheets if s.get("name") == "Log"), None) if sheets is not None else None
+        if sheet is None:
+            raise ValueError("This workbook has no Log sheet.")
+        sheet_id = next((v for k, v in sheet.attrib.items() if k.endswith("}id")), None)
+        if sheet_id not in internal:
+            raise ValueError("The Log sheet is missing from this workbook.")
+        strings = []
+        if strings_file:
+            string_list = ET.fromstring(archive.read(strings_file))
+            for item in string_list.findall(ns + "si"):
+                strings.append("".join(node.text or "" for node in item.iter(ns + "t")))
+        properties = workbook.find(ns + "workbookPr")
+        uses_1904 = properties is not None and properties.get("date1904") in ("1", "true")
+        origin = date(1904, 1, 1) if uses_1904 else date(1899, 12, 30)
+        rows = {}
+        with archive.open(internal[sheet_id]) as stream:
+            for _, row in ET.iterparse(stream, events=("end",)):
+                if row.tag != ns + "row":
+                    continue
+                number = int(row.get("r", "0"))
+                if number > 50:
+                    break
+                if 8 <= number <= 50 and number != 48:
+                    values = rows.setdefault(number, {})
+                    for cell in row.findall(ns + "c"):
+                        address = cell.get("r", "")
+                        match = re.fullmatch(r"([A-Z]+)[0-9]+", address)
+                        if not match:
+                            raise ValueError("The Log contains an invalid Excel cell address.")
+                        col = 0
+                        for ch in match[1]:
+                            col = col * 26 + ord(ch) - ord("A") + 1
+                        if col < 2 or col > MAX_COLUMNS:
+                            continue
+                        kind = cell.get("t", "n")
+                        raw = cell.findtext(ns + "v")
+                        if kind == "inlineStr":
+                            raw = "".join(t.text or "" for t in cell.iter(ns + "t"))
+                        elif kind == "s" and raw:
+                            raw = strings[int(raw)]
+                        if raw in ("", None):
+                            if raw is None and cell.find(ns + "f") is not None:
+                                raise ValueError(f"Save the calculated workbook before importing its formula in {address}.")
+                            continue
+                        kind = {"n": "float", "d": "date", "b": "boolean", "e": "error"}.get(kind, "string")
+                        values[col] = (kind, raw)
+                row.clear()
+    return _records_from_rows(rows, origin)
 
 
 def _sqlite_rows(source):
@@ -200,10 +272,13 @@ def migrate_legacy(source_path, destination_path):
                 raise ValueError("The selected database could not be read as a Fitness Index log.") from exc
         elif suffix == ".ods":
             records = _read_log(source)
+        elif suffix == ".xlsx" and not (shutil.which("libreoffice") or shutil.which("soffice")):
+            try:
+                records = _read_xlsx(source)
+            except (BadZipFile, KeyError, IndexError, ET.ParseError) as exc:
+                raise ValueError("This Excel file does not contain a readable legacy fitness log.") from exc
         elif suffix == ".xlsx":
             exe = shutil.which("libreoffice") or shutil.which("soffice")
-            if not exe:
-                raise ValueError("Open the original workbook in Calc, save it as .ods, and select that file.")
             cmd = [exe, "-env:UserInstallation=" + (temp / "profile").as_uri(),
                    "--headless", "--convert-to", "ods", "--outdir", str(temp), str(source)]
             try:
