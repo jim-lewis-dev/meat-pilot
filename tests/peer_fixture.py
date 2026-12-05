@@ -25,7 +25,7 @@ SECOND_HOME = "2026-01-03 09:41:53"
 
 def device(*args):
     # Test-only markers live in the disposable debug app's private directory.
-    proc = subprocess.run(["adb", "exec-out", "run-as", PACKAGE, *args],
+    proc = subprocess.run(["adb", "shell", "-T", "run-as", PACKAGE, *args],
                           capture_output=True, text=True, timeout=8)
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
@@ -107,7 +107,11 @@ def run(root):
         wait_for("desktop to receive phone's offline measurement", lambda: matches(foreground))
         service.close()
         signal("desktop-verified")
-        phone_saved_ms = int(wait_for("the phone app to close", lambda: reported("phone-hidden")))
+        def hidden_time():
+            stamp = reported("phone-hidden")
+            return int(stamp) if stamp.isdecimal() else None
+
+        phone_saved_ms = wait_for("the phone app to close", hidden_time)
         wait_for("desktop clock to pass the phone save", lambda: time.time_ns() // 1_000_000 > phone_saved_ms)
         correct(path, GYM, value=14)
         save(path, SECOND_HOME, 9)
