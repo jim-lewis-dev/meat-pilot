@@ -15,6 +15,7 @@ from pathlib import Path
 from edit_clock import EditClock
 from peer_store import FORMAT, PeerStore
 from peer_transport import PeerNode
+from peer_transport_wire import Refused
 
 
 def _label(name):
@@ -36,7 +37,7 @@ def _summary(row):
 
 def _check_format(message):
     if not isinstance(message, dict) or message.get("format") != FORMAT:
-        raise ValueError("Update Meat Pilot on both devices to sync timestamped edits.")
+        raise Refused("Update Meat Pilot on both devices to sync timestamped edits.")
 
 
 class SharingService:
