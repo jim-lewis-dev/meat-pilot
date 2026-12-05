@@ -38,6 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           image='system-images;android-37.2;google_apis_ps16k;x86_64'
           sdkmanager "emulator" "platform-tools" "$image"
           printf 'no\n' | avdmanager create avd --force --name meat17 --package "$image" --device pixel_6
